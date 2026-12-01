@@ -1,0 +1,2875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BrewLedger - Unified Polyglot Architecture Proof of Concept</title>
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-card: #1e293b;
+      --bg-card-hover: #273549;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-coffee: #d97706;
+      --accent-coffee-light: #f59e0b;
+      --accent-pg: #336791;
+      --accent-mongo: #10aa50;
+      --accent-redis: #dc2626;
+      --accent-neo4j: #008cc1;
+      --accent-vector: #8b5cf6;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Bar */
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #b45309, #d97706);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+      font-size: 24px;
+    }
+
+    .brand-title h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(to right, #fbbf24, #f59e0b, #fed7aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-title p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .header-context {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .ctx-pill {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctx-pill select {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .ctx-pill select option {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+
+    /* Store Health Badges */
+    .store-status-bar {
+      background: #111827;
+      border-bottom: 1px solid var(--border-color);
+      padding: 6px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .store-badges {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .store-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.05);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    /* Tab Navigation */
+    nav.nav-tabs {
+      background: #1e293b;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      overflow-x: auto;
+      padding: 0 24px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      padding: 12px 18px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-coffee-light);
+      border-bottom-color: var(--accent-coffee-light);
+      background: rgba(245, 158, 11, 0.05);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 24px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Common Card Styles */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Grid Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    /* Metrics */
+    .metric-card {
+      background: #1e293b;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.15s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: #475569;
+    }
+
+    .metric-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .metric-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fff;
+      font-family: var(--font-mono);
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: #d97706;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #b45309;
+      box-shadow: 0 0 12px rgba(217, 119, 6, 0.4);
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+    }
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    .btn-success {
+      background: #16a34a;
+      color: white;
+    }
+    .btn-success:hover {
+      background: #15803d;
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+    }
+
+    /* Tables */
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: #141e30;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+
+    th {
+      background: #1e293b;
+      color: #cbd5e1;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .badge-success { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .badge-warning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-info { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+
+    /* PoS specific */
+    .pos-layout {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .pos-layout { grid-template-columns: 1fr; }
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .product-card {
+      background: #182234;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .product-card:hover {
+      border-color: var(--accent-coffee-light);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .product-card.unavailable {
+      opacity: 0.5;
+      cursor: not-allowed;
+      border-color: #ef4444;
+    }
+
+    .product-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .product-cat {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .product-price {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fbbf24;
+      font-family: var(--font-mono);
+    }
+
+    .cart-summary {
+      background: #141e30;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .cart-items {
+      flex: 1;
+      max-height: 340px;
+      overflow-y: auto;
+      margin: 12px 0;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.85rem;
+    }
+
+    /* Code & JSON Viewers */
+    pre.code-block {
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #38bdf8;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    /* Scenario Flow Stepper */
+    .stepper {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .step-node {
+      background: #1e293b;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 14px;
+      min-width: 130px;
+      flex-shrink: 0;
+      text-align: center;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .step-node.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.15);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.3);
+      transform: scale(1.03);
+    }
+
+    .step-node.completed {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.1);
+      color: #86efac;
+    }
+
+    .step-num {
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .step-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* Graph Canvas */
+    #graphCanvas {
+      background: #090d16;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      width: 100%;
+      height: 480px;
+      display: block;
+    }
+
+    /* Console logs */
+    .console-box {
+      background: #080c14;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      max-height: 220px;
+      overflow-y: auto;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+
+    .console-log { margin-bottom: 4px; }
+    .console-log.info { color: #38bdf8; }
+    .console-log.success { color: #4ade80; }
+    .console-log.warning { color: #fbbf24; }
+    .console-log.error { color: #f87171; }
+    .console-log.acid { color: #c084fc; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand-section">
+      <div class="brand-logo">☕</div>
+      <div class="brand-title">
+        <h1>BrewLedger TO-BE Architecture PoC</h1>
+        <p>PUP Open University System | MSIT | Advanced Database (AODB) - Team Ikigai</p>
+      </div>
+    </div>
+
+    <div class="header-context">
+      <div class="ctx-pill">
+        <span>📍 Branch:</span>
+        <select id="ctxBranch" onchange="switchBranch(this.value)">
+          <option value="1">Makati Flagship</option>
+          <option value="2">BGC High Street</option>
+          <option value="3">PUP Manila Campus</option>
+          <option value="4">Quezon City Hub</option>
+        </select>
+      </div>
+      <div class="ctx-pill">
+        <span>👤 Role:</span>
+        <select id="ctxRole" onchange="switchRole(this.value)">
+          <option value="BM">Branch Manager (BM)</option>
+          <option value="Barista">Barista</option>
+          <option value="Cashier">Cashier</option>
+        </select>
+      </div>
+      <div class="ctx-pill" id="clockPill">
+        <span>🕒</span> <span id="clockText">2026-11-21 00:00:00</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Polyglot Persistence Health Bar -->
+  <div class="store-status-bar">
+    <div class="store-badges">
+      <span class="store-badge" title="Relational System of Record"><span class="dot"></span> <strong>PostgreSQL</strong> (ACID Core)</span>
+      <span class="store-badge" title="Document Store for Menu & Products"><span class="dot"></span> <strong>MongoDB</strong> (Menu Docs)</span>
+      <span class="store-badge" title="In-Memory Cache & Availability"><span class="dot"></span> <strong>Redis</strong> (Cache / Avail)</span>
+      <span class="store-badge" title="Knowledge Graph Relationships"><span class="dot"></span> <strong>Neo4j</strong> (GraphRAG)</span>
+      <span class="store-badge" title="Semantic Embeddings"><span class="dot"></span> <strong>pgvector</strong> (Embeddings)</span>
+    </div>
+    <div style="color: #64748b; font-size: 0.7rem; font-family: var(--font-mono);">
+      Course: MSIT-AODB Phase 4 Proof of Concept
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="showTab('overview')">📊 Architecture & Overview</button>
+    <button class="tab-btn" onclick="showTab('pos')">🛒 PoS & Checkout (Sales)</button>
+    <button class="tab-btn" onclick="showTab('inventory')">📦 Inventory & Transfers</button>
+    <button class="tab-btn" onclick="showTab('procurement')">🚚 Supplier Ordering (PO)</button>
+    <button class="tab-btn" onclick="showTab('waste')">🗑️ Waste & Disposal</button>
+    <button class="tab-btn" onclick="showTab('maintenance')">🔧 Equipment Care</button>
+    <button class="tab-btn" onclick="showTab('polyglot')">🌐 Polyglot Stores (5 DBs)</button>
+    <button class="tab-btn" onclick="showTab('scenarios')">🎬 Architecture Scenarios (1, 2, 3)</button>
+  </nav>
+
+  <!-- Main Container -->
+  <main>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: OVERVIEW & ARCHITECTURE METRICS -->
+    <!-- ===================================================================== -->
+    <section id="tab-overview" class="tab-panel active">
+      <!-- KPI Row -->
+      <div class="grid-4" style="margin-bottom: 20px;">
+        <div class="metric-card">
+          <div class="metric-icon" style="background: rgba(217, 119, 6, 0.15); color: #fbbf24;">☕</div>
+          <div>
+            <div class="metric-val" id="metricTotalSales">₱1,090.00</div>
+            <div class="metric-label">Completed Sales</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon" style="background: rgba(34, 197, 94, 0.15); color: #4ade80;">📦</div>
+          <div>
+            <div class="metric-val" id="metricActiveBatches">11</div>
+            <div class="metric-label">Stock Batches</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">⚠️</div>
+          <div>
+            <div class="metric-val" id="metricLowStockAlerts">0</div>
+            <div class="metric-label">Low Stock Alerts</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">📜</div>
+          <div>
+            <div class="metric-val" id="metricAuditEntries">3</div>
+            <div class="metric-label">Audit Logs</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Architecture Diagram & Description -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🏛️ BrewLedger TO-BE Polyglot Architecture</div>
+              <div class="card-subtitle">Single Source of Truth + Multi-Model Polyglot Persistence</div>
+            </div>
+            <span class="badge badge-info">MSIT-AODB</span>
+          </div>
+
+          <p style="font-size: 0.85rem; line-height: 1.6; color: #cbd5e1; margin-bottom: 14px;">
+            BrewLedger implements <strong>Polyglot Persistence</strong> where transactional authority resides strictly within
+            <strong>PostgreSQL (ACID)</strong>. Specialized query workloads and high-performance operations are served by satellite stores:
+          </p>
+
+          <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.8rem;">
+            <div style="background: #141e30; padding: 10px; border-radius: 8px; border-left: 4px solid var(--accent-pg);">
+              <strong>PostgreSQL (System of Record):</strong> Sales, payments, inventory batch movements, purchase orders, receiving, equipment, and audit trail. Enforces relational integrity.
+            </div>
+            <div style="background: #141e30; padding: 10px; border-radius: 8px; border-left: 4px solid var(--accent-mongo);">
+              <strong>MongoDB (Document Store):</strong> Flexible menu/product descriptions, merchandising badges, variant options, nutrition facts, and schema-free catalog versions.
+            </div>
+            <div style="background: #141e30; padding: 10px; border-radius: 8px; border-left: 4px solid var(--accent-redis);">
+              <strong>Redis (In-Memory Cache):</strong> Fast operational reads, real-time branch availability snapshots (<code style="color:#fbbf24;">avail:branch:item</code>), and replenishment signals.
+            </div>
+            <div style="background: #141e30; padding: 10px; border-radius: 8px; border-left: 4px solid var(--accent-neo4j);">
+              <strong>Neo4j (Knowledge Graph):</strong> Multi-hop relationships (<code style="color:#38bdf8;">USES</code>, <code style="color:#38bdf8;">SUPPLIED_BY</code>, <code style="color:#38bdf8;">SUBSTITUTE_FOR</code>) powering supply-chain dependency analysis.
+            </div>
+            <div style="background: #141e30; padding: 10px; border-radius: 8px; border-left: 4px solid var(--accent-vector);">
+              <strong>pgvector (Semantic Similarity):</strong> Dense embeddings for natural-language search across menu, supplier knowledge, and equipment SOPs.
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-time Audit & Event Log -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚡ Live Committed-Domain Events & Audit Log</div>
+              <div class="card-subtitle">Authoritative transactional events propagated to derived stores</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="clearAuditLogs()">Clear</button>
+          </div>
+          <div class="console-box" id="auditLogStream" style="height: 380px; max-height: 380px;">
+            <!-- Real-time logs rendered here -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: POINT OF SALE (POS) & CHECKOUT -->
+    <!-- ===================================================================== -->
+    <section id="tab-pos" class="tab-panel">
+      <div class="pos-layout">
+        <!-- Products Column -->
+        <div>
+          <div class="card" style="margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <h2 style="font-size: 1.1rem; font-weight: 700;">☕ Branch Menu & Order Taking</h2>
+                <p style="font-size: 0.8rem; color: var(--text-muted);">Real-time recipe validation against branch stock batches</p>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <label style="font-size: 0.8rem; color: var(--text-muted);">Channel:</label>
+                <select id="posChannel" class="btn btn-secondary btn-sm" style="background:#1e293b; color:#fff;">
+                  <option value="in-store">In-Store POS</option>
+                  <option value="grab">Grab Delivery</option>
+                  <option value="foodpanda">Foodpanda</option>
+                </select>
+                <select id="posCategory" class="btn btn-secondary btn-sm" onchange="renderPosProducts()" style="background:#1e293b; color:#fff;">
+                  <option value="ALL">All Categories</option>
+                  <option value="Espresso">Espresso</option>
+                  <option value="Cold Brew">Cold Brew</option>
+                  <option value="Non-Coffee">Non-Coffee</option>
+                  <option value="Pastry">Pastry</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="product-grid" id="posProductGrid">
+            <!-- Dynamic products rendered here -->
+          </div>
+        </div>
+
+        <!-- Checkout / Cart Column -->
+        <div>
+          <div class="cart-summary">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+              <h3 style="font-size: 1rem; font-weight: 700;">🧾 Current Order</h3>
+              <span class="badge badge-info" id="cartChannelBadge">In-Store</span>
+            </div>
+
+            <div class="cart-items" id="cartItemList">
+              <div style="text-align: center; color: var(--text-muted); padding: 40px 0; font-size: 0.85rem;">
+                No items selected.<br>Click any menu item to add.
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: auto;">
+              <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px;">
+                <span style="color: var(--text-muted);">Subtotal:</span>
+                <span id="cartSubtotal" style="font-family: var(--font-mono);">₱0.00</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 12px;">
+                <span style="color: var(--text-muted);">VAT (12% incl):</span>
+                <span id="cartVat" style="font-family: var(--font-mono);">₱0.00</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 800; color: #fbbf24; margin-bottom: 16px;">
+                <span>Total Amount:</span>
+                <span id="cartTotal" style="font-family: var(--font-mono);">₱0.00</span>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button class="btn btn-primary" onclick="executePosTransaction(false)" style="justify-content: center; width: 100%;">
+                  💳 Complete Sale (PostgreSQL Atomic Commit)
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="executePosTransaction(true)" style="justify-content: center; width: 100%; opacity: 0.85;">
+                  ⚠️ Simulate Transaction Rollback (Failure Injection)
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="clearCart()" style="justify-content: center; width: 100%;">
+                  Clear Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: INVENTORY & TRANSFERS -->
+    <!-- ===================================================================== -->
+    <section id="tab-inventory" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📦 Branch Stock Batches & Reorder Status</div>
+            <div class="card-subtitle">Real-time inventory levels for the active branch</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="renderInventoryTable()">🔄 Refresh</button>
+        </div>
+        <div class="table-container">
+          <table id="inventoryTable">
+            <thead>
+              <tr>
+                <th>Batch Code</th>
+                <th>Ingredient</th>
+                <th>Qty on Hand</th>
+                <th>Unit</th>
+                <th>Reorder Level</th>
+                <th>Expiry Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Inventory rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Inter-Branch Stock Transfer -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🔄 Inter-Branch Stock Transfer (Module 3)</div>
+            <div class="card-subtitle">Move stock batches between branches with PostgreSQL atomic status update</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div>
+                <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Destination Branch:</label>
+                <select id="transferToBranch" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left;">
+                  <option value="2">BrewLedger BGC High Street</option>
+                  <option value="3">BrewLedger PUP Manila Campus</option>
+                  <option value="4">BrewLedger Quezon City Hub</option>
+                  <option value="1">BrewLedger Flagship Makati</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Select Stock Batch to Transfer:</label>
+                <select id="transferBatchSelect" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left;">
+                  <!-- Dynamic batches -->
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Transfer Quantity:</label>
+                <input type="number" id="transferQty" value="500" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left; color: #fff;">
+              </div>
+
+              <button class="btn btn-primary" onclick="executeStockTransfer()">
+                🚀 Dispatch Transfer (Create TRANSFER & Stock Movements)
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h4 style="font-size: 0.85rem; font-weight: 700; margin-bottom: 8px;">Active Transfer Records:</h4>
+            <div class="table-container" style="max-height: 220px;">
+              <table id="transfersTable">
+                <thead>
+                  <tr>
+                    <th>Transfer ID</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Transfer list -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: PROCUREMENT & SUPPLIER ORDERING -->
+    <!-- ===================================================================== -->
+    <section id="tab-procurement" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📝 Create Purchase Order (PO)</div>
+              <div class="card-subtitle">Procurement and receiving workflow</div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Supplier:</label>
+              <select id="poSupplierSelect" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left;">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Ingredient Required:</label>
+              <select id="poIngredientSelect" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left;">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Quantity Ordered:</label>
+              <input type="number" id="poQty" value="10000" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left; color: #fff;">
+            </div>
+
+            <button class="btn btn-primary" onclick="createPurchaseOrder()">
+              ➕ Submit Purchase Order for BM Approval
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🤝 Registered Coffee & Dairy Suppliers</div>
+              <div class="card-subtitle">Graph & Relational Supplier Directory</div>
+            </div>
+          </div>
+          <div class="table-container">
+            <table id="supplierTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Supplier Name</th>
+                  <th>Lead Time</th>
+                  <th>Contact Email</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Suppliers -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Purchase Orders Listing -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📋 Purchase Orders & Goods Receipts</div>
+            <div class="card-subtitle">Approve POs, Log Goods Receipts, and Generate Invoices</div>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="poTable">
+            <thead>
+              <tr>
+                <th>PO ID</th>
+                <th>Supplier</th>
+                <th>Ingredient & Qty</th>
+                <th>Approved By</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- PO list -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: WASTE & DISPOSAL -->
+    <!-- ===================================================================== -->
+    <section id="tab-waste" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🗑️ Log Waste & Spillage</div>
+              <div class="card-subtitle">Stock Count, Waste and Disposal (Module 6)</div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Stock Batch:</label>
+              <select id="wasteBatchSelect" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left;">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Reason for Disposal:</label>
+              <select id="wasteReason" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left;">
+                <option value="expired">Batch Expired (Quality Expiry)</option>
+                <option value="wrong order">Wrong Order / Barista Prep Mistake</option>
+                <option value="spillage">Accidental Spillage / Dropped</option>
+                <option value="defective">Packaging Defect / Seal Broken</option>
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Waste Quantity:</label>
+              <input type="number" id="wasteQty" value="100" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left; color: #fff;">
+            </div>
+
+            <button class="btn btn-danger" onclick="logWasteEvent()">
+              ⚠️ Record Waste (Deduct Batch & Log to WASTE_LOG)
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📜 Historical Waste & Disposal Records</div>
+              <div class="card-subtitle">Audit entries for shrink and spoilage tracking</div>
+            </div>
+          </div>
+          <div class="table-container">
+            <table id="wasteLogsTable">
+              <thead>
+                <tr>
+                  <th>Waste ID</th>
+                  <th>Batch Code</th>
+                  <th>Reason</th>
+                  <th>Qty Disposed</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Waste Logs -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 6: EQUIPMENT CARE -->
+    <!-- ===================================================================== -->
+    <section id="tab-maintenance" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚙️ Equipment Registry by Branch</div>
+              <div class="card-subtitle">Warranty monitoring and preventive care</div>
+            </div>
+          </div>
+          <div class="table-container">
+            <table id="equipmentTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Machine Name</th>
+                  <th>Branch</th>
+                  <th>Warranty End</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Equipment rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎫 Create Maintenance Ticket</div>
+              <div class="card-subtitle">Dispatch technician or record repair expense</div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Target Equipment:</label>
+              <select id="ticketEquipmentSelect" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left;">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Service Vendor:</label>
+              <input type="text" id="ticketVendor" value="Caffetech Solutions Phils" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left; color: #fff;">
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Estimated Repair Cost (PHP):</label>
+              <input type="number" id="ticketCost" value="3500.00" class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left; color: #fff;">
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Issue Description:</label>
+              <input type="text" id="ticketDesc" value="Steam wand valve leak and group head gasket replacement." class="btn btn-secondary" style="width: 100%; background: #141e30; text-align: left; color: #fff;">
+            </div>
+
+            <button class="btn btn-primary" onclick="createMaintenanceTicket()">
+              🛠️ Dispatch Ticket (PostgreSQL MAINTENANCE_TICKET)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🛠️ Active & Resolved Maintenance Tickets</div>
+            <div class="card-subtitle">Audit trail of equipment servicing and expenditure</div>
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="ticketsTable">
+            <thead>
+              <tr>
+                <th>Ticket ID</th>
+                <th>Equipment</th>
+                <th>Vendor</th>
+                <th>Issue Description</th>
+                <th>Cost (PHP)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Tickets -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 7: POLYGLOT PERSISTENCE EXPLORER (5 DATABASES) -->
+    <!-- ===================================================================== -->
+    <section id="tab-polyglot" class="tab-panel">
+      <!-- Polyglot Subtabs -->
+      <div style="display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+        <button class="btn btn-secondary btn-sm" onclick="showPolyglotSub('pg')">🐘 PostgreSQL (19 Tables)</button>
+        <button class="btn btn-secondary btn-sm" onclick="showPolyglotSub('mongo')">🍃 MongoDB (Catalog Documents)</button>
+        <button class="btn btn-secondary btn-sm" onclick="showPolyglotSub('redis')">⚡ Redis (Key-Value Cache)</button>
+        <button class="btn btn-secondary btn-sm" onclick="showPolyglotSub('neo4j')">🕸️ Neo4j (Knowledge Graph)</button>
+        <button class="btn btn-secondary btn-sm" onclick="showPolyglotSub('pgvector')">🧬 pgvector (Semantic Embeddings)</button>
+      </div>
+
+      <!-- SUBTAB 1: POSTGRESQL -->
+      <div id="sub-pg" class="polyglot-sub">
+        <div class="card">
+          <div class="card-header">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div class="card-title">🐘 PostgreSQL System of Record</div>
+              <select id="pgTableSelect" class="btn btn-secondary btn-sm" onchange="renderPgTable(this.value)">
+                <option value="branch">BRANCH (4 rows)</option>
+                <option value="staff">STAFF (7 rows)</option>
+                <option value="supplier">SUPPLIER (5 rows)</option>
+                <option value="ingredient">INGREDIENT (8 rows)</option>
+                <option value="stock_batch">STOCK_BATCH (11 rows)</option>
+                <option value="stock_movement">STOCK_MOVEMENT</option>
+                <option value="menu_item">MENU_ITEM (7 rows)</option>
+                <option value="recipe_line">RECIPE_LINE (13 rows)</option>
+                <option value="sale_order">SALE_ORDER</option>
+                <option value="sale_line">SALE_LINE</option>
+                <option value="purchase_order">PURCHASE_ORDER</option>
+                <option value="po_line">PO_LINE</option>
+                <option value="goods_receipt">GOODS_RECEIPT</option>
+                <option value="invoice">INVOICE</option>
+                <option value="transfer">TRANSFER</option>
+                <option value="waste_log">WASTE_LOG</option>
+                <option value="equipment">EQUIPMENT (4 rows)</option>
+                <option value="maintenance_ticket">MAINTENANCE_TICKET</option>
+                <option value="audit_log">AUDIT_LOG</option>
+              </select>
+            </div>
+            <span class="badge badge-success">ACID Compliant</span>
+          </div>
+          <div class="table-container" id="pgTableContainer" style="max-height: 420px;">
+            <!-- Dynamically populated table -->
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 2: MONGODB -->
+      <div id="sub-mongo" class="polyglot-sub" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🍃 MongoDB Document Collection: <code>brewledger.menu_catalog</code></div>
+              <div class="card-subtitle">Flexible schema for rich display attributes, roasting notes, variant adders, and nutrition facts</div>
+            </div>
+            <span class="badge badge-success">BSON Document Model</span>
+          </div>
+          <pre class="code-block" id="mongoDocViewer" style="max-height: 500px;"></pre>
+        </div>
+      </div>
+
+      <!-- SUBTAB 3: REDIS -->
+      <div id="sub-redis" class="polyglot-sub" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚡ Redis In-Memory Cache Store</div>
+              <div class="card-subtitle">Sub-millisecond key-value lookups for fast operational reads and branch availability snapshots</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="refreshRedisKeys()">🔄 Refresh Keys</button>
+          </div>
+          <div class="table-container">
+            <table id="redisTable">
+              <thead>
+                <tr>
+                  <th>Key Name</th>
+                  <th>Data Type</th>
+                  <th>TTL (sec)</th>
+                  <th>Stored Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Redis keys -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 4: NEO4J -->
+      <div id="sub-neo4j" class="polyglot-sub" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🕸️ Neo4j Knowledge Graph Visualizer</div>
+              <div class="card-subtitle">Nodes: Product, Ingredient, Supplier, Branch, Recipe | Relationships: USES, SUPPLIED_BY, AVAILABLE_AT, SUBSTITUTE_FOR</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="resetGraphView()">Reset Layout</button>
+          </div>
+          <canvas id="graphCanvas"></canvas>
+          <div style="margin-top: 10px; display: flex; gap: 16px; font-size: 0.75rem; flex-wrap: wrap;">
+            <span><strong style="color: #fbbf24;">● Product</strong></span>
+            <span><strong style="color: #4ade80;">● Recipe</strong></span>
+            <span><strong style="color: #38bdf8;">● Ingredient</strong></span>
+            <span><strong style="color: #c084fc;">● Supplier</strong></span>
+            <span><strong style="color: #f87171;">● Branch</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 5: PGVECTOR -->
+      <div id="sub-pgvector" class="polyglot-sub" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🧬 pgvector Semantic Similarity Retriever</div>
+              <div class="card-subtitle">Performs 384-dimensional cosine similarity matching over unstructured domain text</div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+            <input type="text" id="vectorSearchInput" value="I need a beverage high in caffeine without dairy" class="btn btn-secondary" style="flex:1; background: #141e30; text-align: left; color:#fff;">
+            <button class="btn btn-primary" onclick="executeVectorSearch()">🔍 Semantic Search</button>
+          </div>
+
+          <div class="table-container">
+            <table id="vectorResultsTable">
+              <thead>
+                <tr>
+                  <th>Ref ID</th>
+                  <th>Source Type</th>
+                  <th>Similarity Score</th>
+                  <th>Chunk Content</th>
+                  <th>Metadata</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Vector results -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 8: ARCHITECTURAL SCENARIOS ENGINE (1, 2, 3) -->
+    <!-- ===================================================================== -->
+    <section id="tab-scenarios" class="tab-panel">
+      <!-- Scenario Selector -->
+      <div style="display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+        <button class="btn btn-primary btn-sm" onclick="showScenario('sc1')">Scenario 1: Core User Journey (Sale to Inventory)</button>
+        <button class="btn btn-secondary btn-sm" onclick="showScenario('sc2')">Scenario 2: AI/ML Data Flow (GraphRAG Grounded Retrieval)</button>
+        <button class="btn btn-secondary btn-sm" onclick="showScenario('sc3')">Scenario 3: Multi-Database Transaction (ACID vs BASE)</button>
+      </div>
+
+      <!-- SCENARIO 1: SALE TO INVENTORY -->
+      <div id="scenario-1" class="scenario-content">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎬 Scenario 1: Sale to Inventory (Core User Journey)</div>
+              <div class="card-subtitle">From customer checkout to PostgreSQL atomic write, recipe deduction, Redis refresh, and manager replenishment alert</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-success btn-sm" onclick="runScenario1StepByStep()">▶ Run Step-by-Step</button>
+              <button class="btn btn-secondary btn-sm" onclick="resetScenario1()">↺ Reset</button>
+            </div>
+          </div>
+
+          <!-- Stepper Nodes -->
+          <div class="stepper" id="sc1Stepper">
+            <div class="step-node" id="sc1-step-1">
+              <div class="step-num">Step 1</div>
+              <div class="step-title">Customer Order</div>
+            </div>
+            <div class="step-node" id="sc1-step-2">
+              <div class="step-num">Step 2</div>
+              <div class="step-title">Validate Menu & Price</div>
+            </div>
+            <div class="step-node" id="sc1-step-3">
+              <div class="step-num">Step 3</div>
+              <div class="step-title">Check Stock Avail</div>
+            </div>
+            <div class="step-node" id="sc1-step-4">
+              <div class="step-num">Step 4</div>
+              <div class="step-title">Checkout & Pay</div>
+            </div>
+            <div class="step-node" id="sc1-step-5">
+              <div class="step-num">Step 5</div>
+              <div class="step-title">PostgreSQL Atomic Write</div>
+            </div>
+            <div class="step-node" id="sc1-step-6">
+              <div class="step-num">Step 6</div>
+              <div class="step-title">Deduct Ingredients</div>
+            </div>
+            <div class="step-node" id="sc1-step-7">
+              <div class="step-num">Step 7</div>
+              <div class="step-title">Refresh Redis Avail</div>
+            </div>
+            <div class="step-node" id="sc1-step-8">
+              <div class="step-num">Step 8</div>
+              <div class="step-title">Low Stock Check</div>
+            </div>
+            <div class="step-node" id="sc1-step-9">
+              <div class="step-num">Step 9</div>
+              <div class="step-title">Replenish View</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <h4 style="font-size: 0.85rem; font-weight: 700; margin-bottom: 8px;">Active Step Explanation:</h4>
+              <div id="sc1Explanation" style="background: #141e30; border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; font-size: 0.85rem; line-height: 1.6; min-height: 140px;">
+                Click "Run Step-by-Step" to execute the 9-stage sequence from the Phase 4 architecture document.
+              </div>
+            </div>
+
+            <div>
+              <h4 style="font-size: 0.85rem; font-weight: 700; margin-bottom: 8px;">Database State Mutations:</h4>
+              <pre class="code-block" id="sc1DbMutations" style="height: 140px;">// Live state mutations will display here</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENARIO 2: GRAPHRAG -->
+      <div id="scenario-2" class="scenario-content" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🧠 Scenario 2: AI/ML Data Flow - Grounded Retrieval (GraphRAG)</div>
+              <div class="card-subtitle">Combines semantic vector search (pgvector) + multi-hop knowledge graph (Neo4j) to inform manager decisions</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px;">Select Manager Inquiry:</label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+              <button class="btn btn-secondary btn-sm" onclick="setGraphRagQuery('Benguet supply strike')">Benguet Coffee Supply Disruption</button>
+              <button class="btn btn-secondary btn-sm" onclick="setGraphRagQuery('Dairy milk shortage substitute')">Dairy Milk Shortage & Substitutes</button>
+              <button class="btn btn-secondary btn-sm" onclick="setGraphRagQuery('Espresso machine preventive maintenance')">Espresso Machine Maintenance SOP</button>
+            </div>
+            <div style="display: flex; gap: 10px;">
+              <input type="text" id="graphRagInput" value="What products and branches are impacted if Benguet Highland Roasters experiences a shipment delay?" class="btn btn-secondary" style="flex:1; background: #141e30; text-align: left; color:#fff;">
+              <button class="btn btn-primary" onclick="runGraphRagPipeline()">🚀 Run GraphRAG Pipeline</button>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom: 16px;">
+            <div style="background: #141e30; border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+              <div style="color: #c084fc; font-weight: 700; font-size: 0.8rem; margin-bottom: 6px;">1. pgvector Semantic Match</div>
+              <div id="ragVectorOutput" style="font-size: 0.75rem; color: #94a3b8; font-family: var(--font-mono); min-height: 90px;">
+                Awaiting query...
+              </div>
+            </div>
+            <div style="background: #141e30; border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+              <div style="color: #38bdf8; font-weight: 700; font-size: 0.8rem; margin-bottom: 6px;">2. Neo4j Multi-Hop Traversal</div>
+              <div id="ragGraphOutput" style="font-size: 0.75rem; color: #94a3b8; font-family: var(--font-mono); min-height: 90px;">
+                Awaiting query...
+              </div>
+            </div>
+            <div style="background: #141e30; border: 1px solid var(--border-color); border-radius: 8px; padding: 14px;">
+              <div style="color: #fbbf24; font-weight: 700; font-size: 0.8rem; margin-bottom: 6px;">3. Retrieval Orchestrator Context</div>
+              <div id="ragContextOutput" style="font-size: 0.75rem; color: #94a3b8; font-family: var(--font-mono); min-height: 90px;">
+                Awaiting query...
+              </div>
+            </div>
+          </div>
+
+          <div style="background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px;">
+            <div style="color: #4ade80; font-weight: 700; font-size: 0.9rem; margin-bottom: 8px;">💡 AI Decision Support Grounded Recommendation (Advisory Only):</div>
+            <div id="ragFinalOutput" style="font-size: 0.85rem; line-height: 1.6; color: #e2e8f0;">
+              Execute a query above to see synthesized decision support. The AI provides advisory guidance and cannot directly authorize transactional postings.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENARIO 3: MULTI-DATABASE TRANSACTION (ACID VS BASE) -->
+      <div id="scenario-3" class="scenario-content" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚖️ Scenario 3: Multi-Database Transaction (ACID vs BASE)</div>
+              <div class="card-subtitle">Verifies that transactional failure in PostgreSQL cleanly aborts without leaving orphan or dirty reads in Redis, MongoDB, or Neo4j</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div style="background: #141e30; border: 1px solid var(--border-color); border-radius: 8px; padding: 16px;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: #4ade80; margin-bottom: 8px;">Test Case A: Successful Commit</h3>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
+                Sale is verified, inventory is available, PostgreSQL commits transaction. Domain event publishes, refreshing Redis availability cache and derived read models.
+              </p>
+              <button class="btn btn-success" onclick="testAcidBase(true)">Run Successful Commit</button>
+            </div>
+
+            <div style="background: #141e30; border: 1px solid var(--border-color); border-radius: 8px; padding: 16px;">
+              <h3 style="font-size: 0.95rem; font-weight: 700; color: #f87171; margin-bottom: 8px;">Test Case B: Atomic Rollback (Simulated Error)</h3>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
+                Inventory lock fails or payment gateway rejects transaction. PostgreSQL rolls back. <strong>No events are published</strong> to Redis or derived stores, protecting business correctness.
+              </p>
+              <button class="btn btn-danger" onclick="testAcidBase(false)">Run Atomic Rollback Test</button>
+            </div>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <h4 style="font-size: 0.85rem; font-weight: 700; margin-bottom: 8px;">Transaction Trace Log:</h4>
+            <div class="console-box" id="acidTraceLog" style="height: 200px;">
+              // Click either Test Case above to see transactional trace
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: DATA STORES & APPLICATION LOGIC -->
+  <!-- ===================================================================== -->
+  <script>
+    // ------------------------------------------------------------------------
+    // 1. IN-MEMORY POLYGLOT PERSISTENCE DATA STORE (INITIALIZED FROM SEED DATA)
+    // ------------------------------------------------------------------------
+    const DB = {
+      // 1. BRANCH
+      branches: [
+        { branch_id: 1, name: "BrewLedger Flagship Makati", location: "Ayala Avenue, Makati City" },
+        { branch_id: 2, name: "BrewLedger BGC High Street", location: "Bonifacio Global City, Taguig" },
+        { branch_id: 3, name: "BrewLedger PUP Manila Campus", location: "Anonas St., Sta. Mesa, Manila" },
+        { branch_id: 4, name: "BrewLedger Quezon City Hub", location: "Katipunan Avenue, Quezon City" }
+      ],
+
+      // 2. STAFF
+      staff: [
+        { staff_id: 101, branch_id: 1, name: "Jan Andrian Von Bonete", role: "BM" },
+        { staff_id: 102, branch_id: 1, name: "Sheilla Mae Molde", role: "Barista" },
+        { staff_id: 103, branch_id: 1, name: "Norman Caraig", role: "Cashier" },
+        { staff_id: 104, branch_id: 2, name: "Raymond Pacionista", role: "BM" },
+        { staff_id: 105, branch_id: 2, name: "Kenneth Benibe", role: "Barista" },
+        { staff_id: 106, branch_id: 3, name: "Maria Santos", role: "Cashier" },
+        { staff_id: 107, branch_id: 4, name: "Carlos Reyes", role: "BM" }
+      ],
+
+      // 3. SUPPLIER
+      suppliers: [
+        { supplier_id: 1, name: "Benguet Highland Roasters", contact_email: "orders@benguethighlands.ph", phone: "+63 917 111 2233", lead_days: 3 },
+        { supplier_id: 2, name: "Batangas Barako Coffee Traders", contact_email: "contact@batangasbarako.ph", phone: "+63 918 333 4455", lead_days: 2 },
+        { supplier_id: 3, name: "Laguna Farm Dairy Co.", contact_email: "supplies@lagunafarm.ph", phone: "+63 920 555 6677", lead_days: 1 },
+        { supplier_id: 4, name: "Oat-Pure Beverage Philippines", contact_email: "b2b@oatpure.ph", phone: "+63 917 888 9900", lead_days: 2 },
+        { supplier_id: 5, name: "Monin & Sweet Flavor Distributors", contact_email: "sales@sweetflavors.ph", phone: "+63 922 444 1122", lead_days: 4 }
+      ],
+
+      // 4. INGREDIENT
+      ingredients: [
+        { ingredient_id: 1, name: "Arabica Espresso Beans (Benguet)", unit: "g", reorder_level: 1000.0, cost_unit: 1.20 },
+        { ingredient_id: 2, name: "Liberica Barako Beans (Batangas)", unit: "g", reorder_level: 800.0, cost_unit: 0.90 },
+        { ingredient_id: 3, name: "Whole Fresh Dairy Milk", unit: "ml", reorder_level: 3000.0, cost_unit: 0.12 },
+        { ingredient_id: 4, name: "Barista Oat Milk", unit: "ml", reorder_level: 2500.0, cost_unit: 0.22 },
+        { ingredient_id: 5, name: "Vanilla Syrup", unit: "ml", reorder_level: 500.0, cost_unit: 0.45 },
+        { ingredient_id: 6, name: "Salted Caramel Sauce", unit: "ml", reorder_level: 500.0, cost_unit: 0.50 },
+        { ingredient_id: 7, name: "Matcha Ceremonial Powder", unit: "g", reorder_level: 400.0, cost_unit: 2.50 },
+        { ingredient_id: 8, name: "Butter Croissant Dough", unit: "pcs", reorder_level: 20.0, cost_unit: 35.00 }
+      ],
+
+      // 5. STOCK_BATCH
+      stock_batches: [
+        { batch_id: 1, ingredient_id: 1, branch_id: 1, expiry_date: "2026-12-15", qty_on_hand: 3500.0, batch_code: "BATCH-ARA-MKT-01" },
+        { batch_id: 2, ingredient_id: 2, branch_id: 1, expiry_date: "2026-12-10", qty_on_hand: 2000.0, batch_code: "BATCH-BAR-MKT-01" },
+        { batch_id: 3, ingredient_id: 3, branch_id: 1, expiry_date: "2026-11-28", qty_on_hand: 8500.0, batch_code: "BATCH-MLK-MKT-01" },
+        { batch_id: 4, ingredient_id: 4, branch_id: 1, expiry_date: "2026-12-05", qty_on_hand: 4000.0, batch_code: "BATCH-OAT-MKT-01" },
+        { batch_id: 5, ingredient_id: 5, branch_id: 1, expiry_date: "2027-04-01", qty_on_hand: 1200.0, batch_code: "BATCH-VAN-MKT-01" },
+        { batch_id: 6, ingredient_id: 6, branch_id: 1, expiry_date: "2027-03-15", qty_on_hand: 900.0, batch_code: "BATCH-CRM-MKT-01" },
+        { batch_id: 7, ingredient_id: 7, branch_id: 1, expiry_date: "2027-02-28", qty_on_hand: 650.0, batch_code: "BATCH-MTC-MKT-01" },
+        { batch_id: 8, ingredient_id: 8, branch_id: 1, expiry_date: "2026-11-25", qty_on_hand: 45.0, batch_code: "BATCH-CRS-MKT-01" },
+        { batch_id: 9, ingredient_id: 1, branch_id: 2, expiry_date: "2026-12-20", qty_on_hand: 4200.0, batch_code: "BATCH-ARA-BGC-01" },
+        { batch_id: 10, ingredient_id: 3, branch_id: 2, expiry_date: "2026-11-30", qty_on_hand: 9200.0, batch_code: "BATCH-MLK-BGC-01" },
+        { batch_id: 11, ingredient_id: 4, branch_id: 2, expiry_date: "2026-12-08", qty_on_hand: 3100.0, batch_code: "BATCH-OAT-BGC-01" }
+      ],
+
+      // 6. MENU_ITEM
+      menu_items: [
+        { menu_item_id: 1, name: "Highland Espresso Double Shot", category: "Espresso", price: 120.0, available: true },
+        { menu_item_id: 2, name: "Spanish Latte (Benguet Arabica)", category: "Espresso", price: 165.0, available: true },
+        { menu_item_id: 3, name: "Barista Oat Milk Cappuccino", category: "Espresso", price: 185.0, available: true },
+        { menu_item_id: 4, name: "Batangas Barako Cold Brew", category: "Cold Brew", price: 140.0, available: true },
+        { menu_item_id: 5, name: "Salted Caramel Oat Macchiato", category: "Cold Brew", price: 195.0, available: true },
+        { menu_item_id: 6, name: "Kyoto Ceremonial Iced Matcha", category: "Non-Coffee", price: 175.0, available: true },
+        { menu_item_id: 7, name: "Golden Butter Croissant", category: "Pastry", price: 95.0, available: true }
+      ],
+
+      // 7. RECIPE_LINE
+      recipe_lines: [
+        { menu_item_id: 1, ingredient_id: 1, qty_required: 18.0 },
+        { menu_item_id: 2, ingredient_id: 1, qty_required: 18.0 },
+        { menu_item_id: 2, ingredient_id: 3, qty_required: 200.0 },
+        { menu_item_id: 2, ingredient_id: 5, qty_required: 20.0 },
+        { menu_item_id: 3, ingredient_id: 1, qty_required: 18.0 },
+        { menu_item_id: 3, ingredient_id: 4, qty_required: 180.0 },
+        { menu_item_id: 4, ingredient_id: 2, qty_required: 25.0 },
+        { menu_item_id: 5, ingredient_id: 1, qty_required: 18.0 },
+        { menu_item_id: 5, ingredient_id: 4, qty_required: 180.0 },
+        { menu_item_id: 5, ingredient_id: 6, qty_required: 25.0 },
+        { menu_item_id: 6, ingredient_id: 7, qty_required: 6.0 },
+        { menu_item_id: 6, ingredient_id: 3, qty_required: 180.0 },
+        { menu_item_id: 7, ingredient_id: 8, qty_required: 1.0 }
+      ],
+
+      // 8. TRANSFER
+      transfers: [
+        { transfer_id: 1, from_branch: 1, to_branch: 2, status: "transferred" },
+        { transfer_id: 2, from_branch: 2, to_branch: 3, status: "pending" }
+      ],
+
+      // 9. STOCK_MOVEMENT
+      stock_movements: [
+        { movement_id: 1, batch_id: 1, transfer_id: null, type: "fast", qty: 500.0, timestamp: "2026-11-20 10:00:00" },
+        { movement_id: 2, batch_id: 4, transfer_id: 1, type: "transfer_out", qty: 1000.0, timestamp: "2026-11-20 11:30:00" },
+        { movement_id: 3, batch_id: 11, transfer_id: 1, type: "transfer_in", qty: 1000.0, timestamp: "2026-11-20 12:15:00" }
+      ],
+
+      // 10. SALE_ORDER
+      sale_orders: [
+        { order_id: 1001, branch_id: 1, channel: "in-store", status: "completed", total_amount: 330.0 },
+        { order_id: 1002, branch_id: 1, channel: "grab", status: "completed", total_amount: 380.0 },
+        { order_id: 1003, branch_id: 2, channel: "foodpanda", status: "completed", total_amount: 195.0 },
+        { order_id: 1004, branch_id: 1, channel: "in-store", status: "completed", total_amount: 185.0 }
+      ],
+
+      // 11. SALE_LINE
+      sale_lines: [
+        { order_id: 1001, menu_item_id: 2, qty: 2, unit_price: 165.0 },
+        { order_id: 1002, menu_item_id: 3, qty: 1, unit_price: 185.0 },
+        { order_id: 1002, menu_item_id: 5, qty: 1, unit_price: 195.0 },
+        { order_id: 1003, menu_item_id: 5, qty: 1, unit_price: 195.0 },
+        { order_id: 1004, menu_item_id: 3, qty: 1, unit_price: 185.0 }
+      ],
+
+      // 12. PURCHASE_ORDER
+      purchase_orders: [
+        { po_id: 501, supplier_id: 1, approved_by: 101, status: "complete" },
+        { po_id: 502, supplier_id: 4, approved_by: 101, status: "partial" },
+        { po_id: 503, supplier_id: 3, approved_by: 104, status: "pending" }
+      ],
+
+      // 13. PO_LINE
+      po_lines: [
+        { po_id: 501, ingredient_id: 1, qty_ordered: 15000.0 },
+        { po_id: 502, ingredient_id: 4, qty_ordered: 12000.0 },
+        { po_id: 503, ingredient_id: 3, qty_ordered: 25000.0 }
+      ],
+
+      // 14. GOODS_RECEIPT
+      goods_receipts: [
+        { receipt_id: 301, po_id: 501, received_on: "2026-11-15", notes: "Full shipment verified by BM Bonete." }
+      ],
+
+      // 15. INVOICE
+      invoices: [
+        { invoice_id: 801, po_id: 501, due_date: "2026-12-15", pay_status: "completed", total_due: 18000.0 },
+        { invoice_id: 802, po_id: 502, due_date: "2026-12-20", pay_status: "pending", total_due: 2640.0 }
+      ],
+
+      // 16. WASTE_LOG
+      waste_logs: [
+        { waste_id: 1, batch_id: 3, reason: "expired", qty: 500.0, timestamp: "2026-11-19 18:00:00" },
+        { waste_id: 2, batch_id: 8, reason: "wrong order", qty: 2.0, timestamp: "2026-11-20 09:15:00" }
+      ],
+
+      // 17. EQUIPMENT
+      equipment: [
+        { equipment_id: 1, name: "La Marzocco Linea PB 2-Group Espresso Machine", branch_id: 1, warranty_end: "2028-06-30", serial_number: "LM-PB-2024-098" },
+        { equipment_id: 2, name: "Mahlkönig EK43 Commercial Coffee Grinder", branch_id: 1, warranty_end: "2027-11-15", serial_number: "MK-EK43-8821" },
+        { equipment_id: 3, name: "Nuova Simonelli Aurelia Wave", branch_id: 2, warranty_end: "2027-08-20", serial_number: "NS-AW-2023-412" },
+        { equipment_id: 4, name: "Bunn Commercial Cold Brew Dispenser", branch_id: 3, warranty_end: "2026-12-31", serial_number: "BN-CB-9001" }
+      ],
+
+      // 18. MAINTENANCE_TICKET
+      maintenance_tickets: [
+        { ticket_id: 201, equipment_id: 1, vendor: "Caffetech Solutions Phils", cost: 4500.0, issue_description: "Quarterly group head gasket replacement and pressure calibration.", status: "completed" },
+        { ticket_id: 202, equipment_id: 4, vendor: "Bunn Metro Service", cost: 1200.0, issue_description: "Tap seal replacement and flow sensor check.", status: "open" }
+      ],
+
+      // 19. AUDIT_LOG
+      audit_logs: [
+        { audit_id: 1, staff_id: 101, action: "BM Bonete approved PO-501 for Benguet Highland Roasters.", timestamp: "2026-11-15 08:30:00" },
+        { audit_id: 2, staff_id: 103, action: "Cashier Caraig processed SALE-1001 via In-Store POS.", timestamp: "2026-11-20 14:10:00" },
+        { audit_id: 3, staff_id: 102, action: "Barista Molde logged waste of 500ml milk due to expiration check.", timestamp: "2026-11-20 17:45:00" }
+      ],
+
+      // REDIS KEY-VALUE CACHE
+      redis_cache: {
+        "session:staff:101": { type: "hash", ttl: 3420, val: "{ staff_id: 101, name: 'Jan Andrian Von Bonete', role: 'BM', branch_id: 1 }" },
+        "menu:version": { type: "string", ttl: 86400, val: "v2.4.0" },
+        "avail:b1:p1": { type: "string", ttl: 300, val: "true" },
+        "avail:b1:p2": { type: "string", ttl: 300, val: "true" },
+        "avail:b1:p3": { type: "string", ttl: 300, val: "true" },
+        "avail:b1:p4": { type: "string", ttl: 300, val: "true" },
+        "avail:b1:p5": { type: "string", ttl: 300, val: "true" },
+        "avail:b1:p6": { type: "string", ttl: 300, val: "true" },
+        "avail:b1:p7": { type: "string", ttl: 300, val: "true" }
+      }
+    };
+
+    // Active Context State
+    let currentBranchId = 1;
+    let currentRole = "BM";
+    let cart = [];
+
+    // Initialize App
+    window.addEventListener("DOMContentLoaded", () => {
+      initApp();
+    });
+
+    function initApp() {
+      renderPosProducts();
+      renderInventoryTable();
+      renderProcurementData();
+      renderWasteData();
+      renderEquipmentData();
+      renderPolyglotData();
+      renderAuditLogs();
+      updateMetrics();
+      initGraphView();
+      startLiveClock();
+    }
+
+    function startLiveClock() {
+      setInterval(() => {
+        const d = new Date();
+        document.getElementById("clockText").innerText = d.toISOString().replace("T", " ").substring(0, 19);
+      }, 1000);
+    }
+
+    function switchBranch(val) {
+      currentBranchId = parseInt(val);
+      logAudit(getStaffIdForRole(currentRole), `User switched active branch context to ${getBranchName(currentBranchId)}`);
+      renderPosProducts();
+      renderInventoryTable();
+      updateMetrics();
+    }
+
+    function switchRole(val) {
+      currentRole = val;
+      logAudit(getStaffIdForRole(currentRole), `User switched role context to ${currentRole}`);
+    }
+
+    function getStaffIdForRole(role) {
+      const s = DB.staff.find(st => st.branch_id === currentBranchId && (st.role === role || st.role.includes(role)));
+      return s ? s.staff_id : 101;
+    }
+
+    function getBranchName(id) {
+      const b = DB.branches.find(x => x.branch_id === id);
+      return b ? b.name : `Branch ${id}`;
+    }
+
+    // ------------------------------------------------------------------------
+    // TAB NAVIGATION
+    // ------------------------------------------------------------------------
+    function showTab(tabId) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.add("active");
+
+      const btns = document.querySelectorAll(".tab-btn");
+      btns.forEach(btn => {
+        if (btn.getAttribute("onclick") && btn.getAttribute("onclick").includes(`'${tabId}'`)) {
+          btn.classList.add("active");
+        }
+      });
+
+      if (tabId === "polyglot") {
+        renderPgTable(document.getElementById("pgTableSelect").value);
+        renderMongoDocs();
+        refreshRedisKeys();
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULE 1: POS & CHECKOUT
+    // ------------------------------------------------------------------------
+    function renderPosProducts() {
+      const grid = document.getElementById("posProductGrid");
+      const cat = document.getElementById("posCategory").value;
+      grid.innerHTML = "";
+
+      DB.menu_items.forEach(item => {
+        if (cat !== "ALL" && item.category !== cat) return;
+
+        // Check availability in Redis or recipe stock
+        const availKey = `avail:b${currentBranchId}:p${item.menu_item_id}`;
+        const isAvail = DB.redis_cache[availKey] ? DB.redis_cache[availKey].val === "true" : true;
+
+        const card = document.createElement("div");
+        card.className = `product-card ${!isAvail ? "unavailable" : ""}`;
+        card.innerHTML = `
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div class="product-name">${item.name}</div>
+              <span class="badge ${isAvail ? 'badge-success' : 'badge-danger'}">${isAvail ? 'In Stock' : 'Out of Stock'}</span>
+            </div>
+            <div class="product-cat">${item.category}</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+            <div class="product-price">₱${item.price.toFixed(2)}</div>
+            <button class="btn btn-primary btn-sm" ${!isAvail ? 'disabled' : ''} onclick="addToCart(${item.menu_item_id})">Add +</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function addToCart(itemId) {
+      const item = DB.menu_items.find(m => m.menu_item_id === itemId);
+      if (!item) return;
+
+      const existing = cart.find(c => c.menu_item_id === itemId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ menu_item_id: item.menu_item_id, name: item.name, price: item.price, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function updateCartQty(itemId, delta) {
+      const idx = cart.findIndex(c => c.menu_item_id === itemId);
+      if (idx !== -1) {
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      }
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cartItemList");
+      const chBadge = document.getElementById("cartChannelBadge");
+      const channel = document.getElementById("posChannel").value;
+      chBadge.innerText = channel.toUpperCase();
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; color: var(--text-muted); padding: 40px 0; font-size: 0.85rem;">
+            No items selected.<br>Click any menu item to add.
+          </div>
+        `;
+        document.getElementById("cartSubtotal").innerText = "₱0.00";
+        document.getElementById("cartVat").innerText = "₱0.00";
+        document.getElementById("cartTotal").innerText = "₱0.00";
+        return;
+      }
+
+      container.innerHTML = "";
+      let subtotal = 0;
+
+      cart.forEach(c => {
+        const lineTotal = c.price * c.qty;
+        subtotal += lineTotal;
+        const itemRow = document.createElement("div");
+        itemRow.className = "cart-item";
+        itemRow.innerHTML = `
+          <div>
+            <div style="font-weight:600;">${c.name}</div>
+            <div style="color:var(--text-muted); font-size:0.75rem;">₱${c.price.toFixed(2)} x ${c.qty}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="updateCartQty(${c.menu_item_id}, -1)">-</button>
+            <span style="font-family:var(--font-mono); font-weight:700;">${c.qty}</span>
+            <button class="btn btn-secondary btn-sm" onclick="updateCartQty(${c.menu_item_id}, 1)">+</button>
+            <span style="font-family:var(--font-mono); font-weight:700; min-width:60px; text-align:right;">₱${lineTotal.toFixed(2)}</span>
+          </div>
+        `;
+        container.appendChild(itemRow);
+      });
+
+      const vat = subtotal * 0.12;
+      document.getElementById("cartSubtotal").innerText = `₱${subtotal.toFixed(2)}`;
+      document.getElementById("cartVat").innerText = `₱${vat.toFixed(2)}`;
+      document.getElementById("cartTotal").innerText = `₱${subtotal.toFixed(2)}`;
+    }
+
+    // ------------------------------------------------------------------------
+    // SCENARIO 1 & POS TRANSACTION EXECUTION (POSTGRESQL ACID + REDIS UPDATE)
+    // ------------------------------------------------------------------------
+    function executePosTransaction(simulateFailure = false) {
+      if (cart.length === 0) {
+        alert("Please add items to cart first!");
+        return;
+      }
+
+      const channel = document.getElementById("posChannel").value;
+      const orderId = 1000 + DB.sale_orders.length + 1;
+      let totalAmount = 0;
+      cart.forEach(c => totalAmount += c.price * c.qty);
+
+      logAudit(getStaffIdForRole(currentRole), `[TRANSACTION BEGIN] Order #${orderId} Initiated (${channel}) Total: ₱${totalAmount.toFixed(2)}`, "acid");
+
+      if (simulateFailure) {
+        // Rollback Simulation
+        logAudit(getStaffIdForRole(currentRole), `[ACID ROLLBACK] Simulated payment/stock concurrency failure! Transaction aborted. Zero changes committed.`, "error");
+        alert("Transaction Aborted! Simulated failure triggered rollback. PostgreSQL rolled back; no corrupt entries written to Redis or inventory.");
+        return;
+      }
+
+      // Step 1: Verify and deduct stock via Recipe Line
+      const deductions = [];
+      let canFulfill = true;
+
+      for (const item of cart) {
+        const recipeLines = DB.recipe_lines.filter(r => r.menu_item_id === item.menu_item_id);
+        for (const line of recipeLines) {
+          const totalQtyNeeded = line.qty_required * item.qty;
+          // Find stock batches for current branch
+          const batches = DB.stock_batches.filter(b => b.branch_id === currentBranchId && b.ingredient_id === line.ingredient_id);
+          let remainingNeed = totalQtyNeeded;
+
+          for (const batch of batches) {
+            if (batch.qty_on_hand >= remainingNeed) {
+              deductions.push({ batch, deductQty: remainingNeed });
+              remainingNeed = 0;
+              break;
+            } else {
+              deductions.push({ batch, deductQty: batch.qty_on_hand });
+              remainingNeed -= batch.qty_on_hand;
+            }
+          }
+
+          if (remainingNeed > 0) {
+            canFulfill = false;
+            const ing = DB.ingredients.find(i => i.ingredient_id === line.ingredient_id);
+            logAudit(getStaffIdForRole(currentRole), `[OUT OF STOCK] Insufficient stock for ${ing ? ing.name : 'ingredient'}. Need ${totalQtyNeeded}, short by ${remainingNeed}.`, "error");
+            break;
+          }
+        }
+        if (!canFulfill) break;
+      }
+
+      if (!canFulfill) {
+        logAudit(getStaffIdForRole(currentRole), `[ACID ROLLBACK] Transaction #${orderId} aborted due to inventory shortage.`, "error");
+        alert("Order Failed: Insufficient ingredient inventory for this recipe! PostgreSQL atomic rollback executed.");
+        return;
+      }
+
+      // Execute Deductions in PostgreSQL
+      deductions.forEach(d => {
+        d.batch.qty_on_hand -= d.deductQty;
+        // Log movement
+        const movId = DB.stock_movements.length + 1;
+        DB.stock_movements.push({
+          movement_id: movId,
+          batch_id: d.batch.batch_id,
+          transfer_id: null,
+          type: "sale",
+          qty: d.deductQty,
+          timestamp: new Date().toISOString().replace("T", " ").substring(0, 19)
+        });
+      });
+
+      // Insert SALE_ORDER
+      DB.sale_orders.push({
+        order_id: orderId,
+        branch_id: currentBranchId,
+        channel: channel,
+        status: "completed",
+        total_amount: totalAmount
+      });
+
+      // Insert SALE_LINE
+      cart.forEach(c => {
+        DB.sale_lines.push({
+          order_id: orderId,
+          menu_item_id: c.menu_item_id,
+          qty: c.qty,
+          unit_price: c.price
+        });
+      });
+
+      // Step 2: Post-Commit Redis Cache Refresh
+      cart.forEach(c => {
+        const availKey = `avail:b${currentBranchId}:p${c.menu_item_id}`;
+        // check if still available
+        DB.redis_cache[availKey] = { type: "string", ttl: 300, val: "true" };
+      });
+
+      // Check Reorder Levels (Low stock triggers)
+      let lowStockDetected = false;
+      DB.ingredients.forEach(ing => {
+        const totalBranchQty = DB.stock_batches
+          .filter(b => b.branch_id === currentBranchId && b.ingredient_id === ing.ingredient_id)
+          .reduce((acc, curr) => acc + curr.qty_on_hand, 0);
+
+        if (totalBranchQty <= ing.reorder_level) {
+          lowStockDetected = true;
+          logAudit(getStaffIdForRole(currentRole), `⚠️ [LOW STOCK ALERT] ${ing.name} at ${getBranchName(currentBranchId)} is down to ${totalBranchQty} ${ing.unit} (Reorder level: ${ing.reorder_level} ${ing.unit})`, "warning");
+          DB.redis_cache[`low_stock:b${currentBranchId}:i${ing.ingredient_id}`] = {
+            type: "string",
+            ttl: 86400,
+            val: `Qty: ${totalBranchQty} ${ing.unit}`
+          };
+        }
+      });
+
+      logAudit(getStaffIdForRole(currentRole), `[TRANSACTION COMMIT] Order #${orderId} committed successfully. PostgreSQL updated, Redis cache refreshed.`, "success");
+
+      cart = [];
+      renderCart();
+      renderInventoryTable();
+      updateMetrics();
+      alert(`Success! Order #${orderId} committed. PostgreSQL atomic tables updated & Redis availability cache refreshed.`);
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULE 2: INVENTORY & INTER-BRANCH TRANSFERS
+    // ------------------------------------------------------------------------
+    function renderInventoryTable() {
+      const tbody = document.querySelector("#inventoryTable tbody");
+      const transferSelect = document.getElementById("transferBatchSelect");
+      const wasteSelect = document.getElementById("wasteBatchSelect");
+
+      tbody.innerHTML = "";
+      if (transferSelect) transferSelect.innerHTML = "";
+      if (wasteSelect) wasteSelect.innerHTML = "";
+
+      const batches = DB.stock_batches.filter(b => b.branch_id === currentBranchId);
+
+      batches.forEach(b => {
+        const ing = DB.ingredients.find(i => i.ingredient_id === b.ingredient_id);
+        const isLow = b.qty_on_hand <= (ing ? ing.reorder_level : 0);
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td><code>${b.batch_code}</code></td>
+          <td><strong>${ing ? ing.name : 'Unknown'}</strong></td>
+          <td style="font-family:var(--font-mono); font-weight:700;">${b.qty_on_hand.toFixed(2)}</td>
+          <td>${ing ? ing.unit : ''}</td>
+          <td style="font-family:var(--font-mono);">${ing ? ing.reorder_level.toFixed(2) : ''}</td>
+          <td>${b.expiry_date}</td>
+          <td><span class="badge ${isLow ? 'badge-danger' : 'badge-success'}">${isLow ? 'Low Stock' : 'Optimal'}</span></td>
+        `;
+        tbody.appendChild(tr);
+
+        // Options for selects
+        const opt = document.createElement("option");
+        opt.value = b.batch_id;
+        opt.innerText = `${b.batch_code} - ${ing ? ing.name : ''} (${b.qty_on_hand} ${ing ? ing.unit : ''})`;
+        if (transferSelect) transferSelect.appendChild(opt.cloneNode(true));
+        if (wasteSelect) wasteSelect.appendChild(opt);
+      });
+
+      renderTransfersList();
+    }
+
+    function executeStockTransfer() {
+      const toBranchId = parseInt(document.getElementById("transferToBranch").value);
+      const batchId = parseInt(document.getElementById("transferBatchSelect").value);
+      const qty = parseFloat(document.getElementById("transferQty").value);
+
+      if (toBranchId === currentBranchId) {
+        alert("Cannot transfer to the same branch!");
+        return;
+      }
+
+      const sourceBatch = DB.stock_batches.find(b => b.batch_id === batchId);
+      if (!sourceBatch || sourceBatch.qty_on_hand < qty) {
+        alert("Insufficient quantity in selected batch!");
+        return;
+      }
+
+      // Deduct from source batch
+      sourceBatch.qty_on_hand -= qty;
+
+      // Create or add to target batch
+      let destBatch = DB.stock_batches.find(b => b.branch_id === toBranchId && b.ingredient_id === sourceBatch.ingredient_id);
+      if (destBatch) {
+        destBatch.qty_on_hand += qty;
+      } else {
+        const newBatchId = DB.stock_batches.length + 1;
+        destBatch = {
+          batch_id: newBatchId,
+          ingredient_id: sourceBatch.ingredient_id,
+          branch_id: toBranchId,
+          expiry_date: sourceBatch.expiry_date,
+          qty_on_hand: qty,
+          batch_code: `BATCH-TRF-${toBranchId}-${newBatchId}`
+        };
+        DB.stock_batches.push(destBatch);
+      }
+
+      const transferId = DB.transfers.length + 1;
+      DB.transfers.push({
+        transfer_id: transferId,
+        from_branch: currentBranchId,
+        to_branch: toBranchId,
+        status: "transferred"
+      });
+
+      // Movements
+      DB.stock_movements.push({
+        movement_id: DB.stock_movements.length + 1,
+        batch_id: sourceBatch.batch_id,
+        transfer_id: transferId,
+        type: "transfer_out",
+        qty: qty,
+        timestamp: new Date().toISOString().replace("T", " ").substring(0, 19)
+      });
+
+      DB.stock_movements.push({
+        movement_id: DB.stock_movements.length + 1,
+        batch_id: destBatch.batch_id,
+        transfer_id: transferId,
+        type: "transfer_in",
+        qty: qty,
+        timestamp: new Date().toISOString().replace("T", " ").substring(0, 19)
+      });
+
+      logAudit(getStaffIdForRole(currentRole), `Stock Transfer #${transferId} completed: ${qty} units transferred from ${getBranchName(currentBranchId)} to ${getBranchName(toBranchId)}`, "success");
+
+      renderInventoryTable();
+      updateMetrics();
+      alert(`Transfer #${transferId} complete! Inventory updated atomically in both branches.`);
+    }
+
+    function renderTransfersList() {
+      const tbody = document.querySelector("#transfersTable tbody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      DB.transfers.forEach(t => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>#TRF-${t.transfer_id}</td>
+          <td>${getBranchName(t.from_branch)}</td>
+          <td>${getBranchName(t.to_branch)}</td>
+          <td><span class="badge ${t.status === 'transferred' ? 'badge-success' : 'badge-warning'}">${t.status}</span></td>
+          <td><button class="btn btn-secondary btn-sm" disabled>Logged</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULE 3: PROCUREMENT & RECEIVING
+    // ------------------------------------------------------------------------
+    function renderProcurementData() {
+      const suppSelect = document.getElementById("poSupplierSelect");
+      const ingSelect = document.getElementById("poIngredientSelect");
+      const suppTable = document.querySelector("#supplierTable tbody");
+      const poTable = document.querySelector("#poTable tbody");
+
+      if (suppSelect) {
+        suppSelect.innerHTML = "";
+        DB.suppliers.forEach(s => {
+          const opt = document.createElement("option");
+          opt.value = s.supplier_id;
+          opt.innerText = `${s.name} (Lead: ${s.lead_days}d)`;
+          suppSelect.appendChild(opt);
+        });
+      }
+
+      if (ingSelect) {
+        ingSelect.innerHTML = "";
+        DB.ingredients.forEach(i => {
+          const opt = document.createElement("option");
+          opt.value = i.ingredient_id;
+          opt.innerText = `${i.name} (${i.unit})`;
+          ingSelect.appendChild(opt);
+        });
+      }
+
+      if (suppTable) {
+        suppTable.innerHTML = "";
+        DB.suppliers.forEach(s => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>#${s.supplier_id}</td>
+            <td><strong>${s.name}</strong></td>
+            <td>${s.lead_days} days</td>
+            <td><a href="mailto:${s.contact_email}" style="color:#38bdf8;">${s.contact_email}</a></td>
+          `;
+          suppTable.appendChild(tr);
+        });
+      }
+
+      if (poTable) {
+        poTable.innerHTML = "";
+        DB.purchase_orders.forEach(p => {
+          const supp = DB.suppliers.find(s => s.supplier_id === p.supplier_id);
+          const staff = DB.staff.find(st => st.staff_id === p.approved_by);
+          const lines = DB.po_lines.filter(l => l.po_id === p.po_id);
+          const lineDesc = lines.map(l => {
+            const ing = DB.ingredients.find(i => i.ingredient_id === l.ingredient_id);
+            return `${l.qty_ordered} ${ing ? ing.unit : ''} of ${ing ? ing.name : ''}`;
+          }).join(", ");
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>#PO-${p.po_id}</td>
+            <td><strong>${supp ? supp.name : 'Unknown'}</strong></td>
+            <td>${lineDesc || 'General replenishment'}</td>
+            <td>${staff ? staff.name : 'Pending'}</td>
+            <td><span class="badge ${p.status === 'complete' ? 'badge-success' : (p.status === 'partial' ? 'badge-warning' : 'badge-danger')}">${p.status}</span></td>
+            <td>
+              ${p.status === 'pending' ? `<button class="btn btn-primary btn-sm" onclick="approvePO(${p.po_id})">Approve PO</button>` : ''}
+              ${p.status === 'partial' || p.status === 'pending' ? `<button class="btn btn-success btn-sm" onclick="receiveGoods(${p.po_id})">Log Receipt</button>` : ''}
+              ${p.status === 'complete' ? `<span style="color:#86efac; font-size:0.75rem;">Fulfilled</span>` : ''}
+            </td>
+          `;
+          poTable.appendChild(tr);
+        });
+      }
+    }
+
+    function createPurchaseOrder() {
+      const suppId = parseInt(document.getElementById("poSupplierSelect").value);
+      const ingId = parseInt(document.getElementById("poIngredientSelect").value);
+      const qty = parseFloat(document.getElementById("poQty").value);
+
+      const poId = 500 + DB.purchase_orders.length + 1;
+      DB.purchase_orders.push({
+        po_id: poId,
+        supplier_id: suppId,
+        approved_by: getStaffIdForRole(currentRole),
+        status: "pending"
+      });
+
+      DB.po_lines.push({
+        po_id: poId,
+        ingredient_id: ingId,
+        qty_ordered: qty
+      });
+
+      logAudit(getStaffIdForRole(currentRole), `Created Purchase Order #PO-${poId} with supplier #${suppId}`, "info");
+      renderProcurementData();
+      alert(`PO #${poId} submitted! Awaiting BM approval or receipt.`);
+    }
+
+    function approvePO(poId) {
+      const po = DB.purchase_orders.find(p => p.po_id === poId);
+      if (po) {
+        po.status = "partial";
+        po.approved_by = getStaffIdForRole(currentRole);
+        logAudit(getStaffIdForRole(currentRole), `PO #${poId} approved by BM Bonete. Vendor notified.`, "success");
+        renderProcurementData();
+      }
+    }
+
+    function receiveGoods(poId) {
+      const po = DB.purchase_orders.find(p => p.po_id === poId);
+      if (!po) return;
+
+      const receiptId = 300 + DB.goods_receipts.length + 1;
+      DB.goods_receipts.push({
+        receipt_id: receiptId,
+        po_id: poId,
+        received_on: new Date().toISOString().substring(0, 10),
+        notes: `Full delivery inspected and accepted by ${currentRole}.`
+      });
+
+      // Add to inventory batch
+      const lines = DB.po_lines.filter(l => l.po_id === poId);
+      lines.forEach(l => {
+        const batch = DB.stock_batches.find(b => b.branch_id === currentBranchId && b.ingredient_id === l.ingredient_id);
+        if (batch) {
+          batch.qty_on_hand += l.qty_ordered;
+        } else {
+          DB.stock_batches.push({
+            batch_id: DB.stock_batches.length + 1,
+            ingredient_id: l.ingredient_id,
+            branch_id: currentBranchId,
+            expiry_date: "2027-01-01",
+            qty_on_hand: l.qty_ordered,
+            batch_code: `BATCH-RCV-${poId}`
+          });
+        }
+      });
+
+      po.status = "complete";
+
+      // Create invoice
+      const invoiceId = 800 + DB.invoices.length + 1;
+      DB.invoices.push({
+        invoice_id: invoiceId,
+        po_id: poId,
+        due_date: "2026-12-30",
+        pay_status: "pending",
+        total_due: 12500.00
+      });
+
+      logAudit(getStaffIdForRole(currentRole), `Goods Receipt #RCV-${receiptId} completed for PO #${poId}. Stock batch credited; Invoice #${invoiceId} generated.`, "success");
+      renderProcurementData();
+      renderInventoryTable();
+      updateMetrics();
+      alert(`Goods Receipt #${receiptId} processed! Stock credited to branch inventory.`);
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULE 4: WASTE & DISPOSAL
+    // ------------------------------------------------------------------------
+    function renderWasteData() {
+      const tbody = document.querySelector("#wasteLogsTable tbody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      DB.waste_logs.forEach(w => {
+        const batch = DB.stock_batches.find(b => b.batch_id === w.batch_id);
+        const ing = batch ? DB.ingredients.find(i => i.ingredient_id === batch.ingredient_id) : null;
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>#WST-${w.waste_id}</td>
+          <td><code>${batch ? batch.batch_code : 'Unknown'}</code> (${ing ? ing.name : ''})</td>
+          <td><span class="badge badge-danger">${w.reason}</span></td>
+          <td style="font-family:var(--font-mono); font-weight:700;">${w.qty} ${ing ? ing.unit : ''}</td>
+          <td>${w.timestamp}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function logWasteEvent() {
+      const batchId = parseInt(document.getElementById("wasteBatchSelect").value);
+      const reason = document.getElementById("wasteReason").value;
+      const qty = parseFloat(document.getElementById("wasteQty").value);
+
+      const batch = DB.stock_batches.find(b => b.batch_id === batchId);
+      if (!batch || batch.qty_on_hand < qty) {
+        alert("Waste quantity cannot exceed batch qty on hand!");
+        return;
+      }
+
+      batch.qty_on_hand -= qty;
+      const wasteId = DB.waste_logs.length + 1;
+      const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+      DB.waste_logs.push({
+        waste_id: wasteId,
+        batch_id: batchId,
+        reason: reason,
+        qty: qty,
+        timestamp: nowStr
+      });
+
+      DB.stock_movements.push({
+        movement_id: DB.stock_movements.length + 1,
+        batch_id: batchId,
+        transfer_id: null,
+        type: "waste",
+        qty: qty,
+        timestamp: nowStr
+      });
+
+      logAudit(getStaffIdForRole(currentRole), `Waste event logged: ${qty} units of batch #${batchId} discarded due to '${reason}'`, "warning");
+      renderWasteData();
+      renderInventoryTable();
+      updateMetrics();
+      alert(`Waste recorded! Stock batch deducted and logged into WASTE_LOG.`);
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULE 5: EQUIPMENT CARE
+    // ------------------------------------------------------------------------
+    function renderEquipmentData() {
+      const eqTable = document.querySelector("#equipmentTable tbody");
+      const tkTable = document.querySelector("#ticketsTable tbody");
+      const eqSelect = document.getElementById("ticketEquipmentSelect");
+
+      if (eqTable) {
+        eqTable.innerHTML = "";
+        DB.equipment.forEach(e => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>#EQ-${e.equipment_id}</td>
+            <td><strong>${e.name}</strong><br><small style="color:var(--text-muted);">${e.serial_number}</small></td>
+            <td>${getBranchName(e.branch_id)}</td>
+            <td>${e.warranty_end}</td>
+            <td><span class="badge badge-success">Operational</span></td>
+          `;
+          eqTable.appendChild(tr);
+        });
+      }
+
+      if (eqSelect) {
+        eqSelect.innerHTML = "";
+        DB.equipment.forEach(e => {
+          const opt = document.createElement("option");
+          opt.value = e.equipment_id;
+          opt.innerText = `${e.name} (${getBranchName(e.branch_id)})`;
+          eqSelect.appendChild(opt);
+        });
+      }
+
+      if (tkTable) {
+        tkTable.innerHTML = "";
+        DB.maintenance_tickets.forEach(t => {
+          const eq = DB.equipment.find(e => e.equipment_id === t.equipment_id);
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>#TCK-${t.ticket_id}</td>
+            <td><strong>${eq ? eq.name : 'Equipment'}</strong></td>
+            <td>${t.vendor}</td>
+            <td>${t.issue_description}</td>
+            <td style="font-family:var(--font-mono); font-weight:700;">₱${t.cost.toFixed(2)}</td>
+            <td><span class="badge ${t.status === 'completed' ? 'badge-success' : 'badge-warning'}">${t.status}</span></td>
+          `;
+          tkTable.appendChild(tr);
+        });
+      }
+    }
+
+    function createMaintenanceTicket() {
+      const eqId = parseInt(document.getElementById("ticketEquipmentSelect").value);
+      const vendor = document.getElementById("ticketVendor").value;
+      const cost = parseFloat(document.getElementById("ticketCost").value);
+      const desc = document.getElementById("ticketDesc").value;
+
+      const ticketId = 200 + DB.maintenance_tickets.length + 1;
+      DB.maintenance_tickets.push({
+        ticket_id: ticketId,
+        equipment_id: eqId,
+        vendor: vendor,
+        cost: cost,
+        issue_description: desc,
+        status: "open"
+      });
+
+      logAudit(getStaffIdForRole(currentRole), `Created Maintenance Ticket #TCK-${ticketId} for equipment #${eqId} with vendor ${vendor}`, "info");
+      renderEquipmentData();
+      alert(`Maintenance ticket #${ticketId} created!`);
+    }
+
+    // ------------------------------------------------------------------------
+    // POLYGLOT STORE EXPLORER (POSTGRESQL, MONGO, REDIS, NEO4J, PGVECTOR)
+    // ------------------------------------------------------------------------
+    function showPolyglotSub(subId) {
+      document.querySelectorAll(".polyglot-sub").forEach(s => s.style.display = "none");
+      const target = document.getElementById(`sub-${subId}`);
+      if (target) target.style.display = "block";
+
+      if (subId === "pg") renderPgTable(document.getElementById("pgTableSelect").value);
+      if (subId === "mongo") renderMongoDocs();
+      if (subId === "redis") refreshRedisKeys();
+      if (subId === "neo4j") renderNeo4jCanvas();
+    }
+
+    function renderPgTable(tableName) {
+      const container = document.getElementById("pgTableContainer");
+      let data = [];
+
+      switch (tableName) {
+        case "branch": data = DB.branches; break;
+        case "staff": data = DB.staff; break;
+        case "supplier": data = DB.suppliers; break;
+        case "ingredient": data = DB.ingredients; break;
+        case "stock_batch": data = DB.stock_batches; break;
+        case "stock_movement": data = DB.stock_movements; break;
+        case "menu_item": data = DB.menu_items; break;
+        case "recipe_line": data = DB.recipe_lines; break;
+        case "sale_order": data = DB.sale_orders; break;
+        case "sale_line": data = DB.sale_lines; break;
+        case "purchase_order": data = DB.purchase_orders; break;
+        case "po_line": data = DB.po_lines; break;
+        case "goods_receipt": data = DB.goods_receipts; break;
+        case "invoice": data = DB.invoices; break;
+        case "transfer": data = DB.transfers; break;
+        case "waste_log": data = DB.waste_logs; break;
+        case "equipment": data = DB.equipment; break;
+        case "maintenance_ticket": data = DB.maintenance_tickets; break;
+        case "audit_log": data = DB.audit_logs; break;
+        default: data = DB.branches;
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = `<div style="padding:20px; color:var(--text-muted);">No records found in table '${tableName}'.</div>`;
+        return;
+      }
+
+      const cols = Object.keys(data[0]);
+      let html = `<table><thead><tr>`;
+      cols.forEach(c => html += `<th>${c}</th>`);
+      html += `</tr></thead><tbody>`;
+
+      data.forEach(row => {
+        html += `<tr>`;
+        cols.forEach(c => {
+          let val = row[c];
+          if (val === null || val === undefined) val = `<span style="color:#64748b;">NULL</span>`;
+          html += `<td>${val}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+    }
+
+    function renderMongoDocs() {
+      const viewer = document.getElementById("mongoDocViewer");
+      const mongoDocs = [
+        {
+          _id: "673f001a1111111111111101",
+          menu_item_id: 1,
+          slug: "highland-espresso-double-shot",
+          name: "Highland Espresso Double Shot",
+          category: "Espresso",
+          base_price: 120.00,
+          currency: "PHP",
+          version: "2.4.0",
+          is_active: true,
+          roast_profile: { origin: "Atok, Benguet", elevation: "1,600 MASL", roast_level: "Medium-Dark" },
+          merchandising: { badges: ["Single Origin", "Barista Choice"], display_order: 1 },
+          nutritional_facts: { calories: 5, caffeine_mg: 145, allergens: [] }
+        },
+        {
+          _id: "673f001a1111111111111102",
+          menu_item_id: 2,
+          slug: "spanish-latte-benguet-arabica",
+          name: "Spanish Latte (Benguet Arabica)",
+          category: "Espresso",
+          base_price: 165.00,
+          currency: "PHP",
+          version: "2.1.0",
+          options: {
+            size: [{ name: "Regular 12oz", mult: 1.0 }, { name: "Large 16oz", mult: 1.25 }],
+            milk_alternative: [{ name: "Fresh Dairy", add: 0 }, { name: "Oat Milk", add: 35.00 }]
+          },
+          nutritional_facts: { calories: 210, caffeine_mg: 120, sugars_g: 24, allergens: ["Dairy"] }
+        },
+        {
+          _id: "673f001a1111111111111103",
+          menu_item_id: 3,
+          name: "Barista Oat Milk Cappuccino",
+          category: "Espresso",
+          base_price: 185.00,
+          merchandising: { badges: ["100% Plant-Based", "Dairy-Free"] },
+          nutritional_facts: { calories: 130, caffeine_mg: 135, allergens: ["Gluten (trace oats)"] }
+        }
+      ];
+      viewer.innerText = JSON.stringify(mongoDocs, null, 2);
+    }
+
+    function refreshRedisKeys() {
+      const tbody = document.querySelector("#redisTable tbody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      Object.entries(DB.redis_cache).forEach(([key, val]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><code>${key}</code></td>
+          <td><span class="badge badge-purple">${val.type}</span></td>
+          <td style="font-family:var(--font-mono);">${val.ttl}</td>
+          <td><code>${val.val}</code></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // NEO4J GRAPH VISUALIZER (CANVAS FORCE-DIRECTED RENDERER)
+    // ------------------------------------------------------------------------
+    let graphNodes = [
+      { id: "p1", label: "Espresso Double", type: "product", x: 200, y: 150 },
+      { id: "p2", label: "Spanish Latte", type: "product", x: 300, y: 100 },
+      { id: "p3", label: "Oat Cappuccino", type: "product", x: 450, y: 120 },
+      { id: "p4", label: "Barako Cold Brew", type: "product", x: 600, y: 160 },
+      { id: "i1", label: "Arabica Beans", type: "ingredient", x: 260, y: 280 },
+      { id: "i2", label: "Barako Beans", type: "ingredient", x: 600, y: 280 },
+      { id: "i3", label: "Fresh Dairy Milk", type: "ingredient", x: 380, y: 320 },
+      { id: "i4", label: "Barista Oat Milk", type: "ingredient", x: 500, y: 320 },
+      { id: "s1", label: "Benguet Roasters", type: "supplier", x: 180, y: 400 },
+      { id: "s2", label: "Batangas Traders", type: "supplier", x: 650, y: 400 },
+      { id: "s3", label: "Laguna Dairy", type: "supplier", x: 350, y: 430 },
+      { id: "s4", label: "Oat-Pure Phils", type: "supplier", x: 500, y: 430 },
+      { id: "b1", label: "Makati Flagship", type: "branch", x: 100, y: 220 },
+      { id: "b2", label: "BGC High Street", type: "branch", x: 720, y: 220 }
+    ];
+
+    let graphEdges = [
+      { from: "p1", to: "i1", rel: "USES" },
+      { from: "p2", to: "i1", rel: "USES" },
+      { from: "p2", to: "i3", rel: "USES" },
+      { from: "p3", to: "i1", rel: "USES" },
+      { from: "p3", to: "i4", rel: "USES" },
+      { from: "p4", to: "i2", rel: "USES" },
+      { from: "i1", to: "s1", rel: "SUPPLIED_BY" },
+      { from: "i2", to: "s2", rel: "SUPPLIED_BY" },
+      { from: "i3", to: "s3", rel: "SUPPLIED_BY" },
+      { from: "i4", to: "s4", rel: "SUPPLIED_BY" },
+      { from: "p1", to: "b1", rel: "AVAILABLE_AT" },
+      { from: "p2", to: "b1", rel: "AVAILABLE_AT" },
+      { from: "p3", to: "b2", rel: "AVAILABLE_AT" },
+      { from: "p4", to: "b2", rel: "AVAILABLE_AT" },
+      { from: "i4", to: "i3", rel: "SUBSTITUTE_FOR" }
+    ];
+
+    function initGraphView() {
+      const canvas = document.getElementById("graphCanvas");
+      if (!canvas) return;
+      canvas.width = canvas.parentElement.clientWidth || 900;
+      canvas.height = 460;
+      renderNeo4jCanvas();
+    }
+
+    function resetGraphView() {
+      initGraphView();
+    }
+
+    function renderNeo4jCanvas() {
+      const canvas = document.getElementById("graphCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Edges
+      graphEdges.forEach(e => {
+        const fromNode = graphNodes.find(n => n.id === e.from);
+        const toNode = graphNodes.find(n => n.id === e.to);
+        if (!fromNode || !toNode) return;
+
+        ctx.beginPath();
+        ctx.moveTo(fromNode.x, fromNode.y);
+        ctx.lineTo(toNode.x, toNode.y);
+        ctx.strokeStyle = e.rel === "SUBSTITUTE_FOR" ? "#f59e0b" : "#334155";
+        ctx.lineWidth = e.rel === "SUBSTITUTE_FOR" ? 2.5 : 1.5;
+        if (e.rel === "SUBSTITUTE_FOR") ctx.setLineDash([4, 4]);
+        else ctx.setLineDash([]);
+        ctx.stroke();
+
+        // Edge label
+        const midX = (fromNode.x + toNode.x) / 2;
+        const midY = (fromNode.y + toNode.y) / 2;
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "9px monospace";
+        ctx.fillText(e.rel, midX, midY);
+      });
+
+      // Draw Nodes
+      graphNodes.forEach(n => {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 18, 0, Math.PI * 2);
+
+        switch (n.type) {
+          case "product": ctx.fillStyle = "#d97706"; break;
+          case "ingredient": ctx.fillStyle = "#0284c7"; break;
+          case "supplier": ctx.fillStyle = "#9333ea"; break;
+          case "branch": ctx.fillStyle = "#dc2626"; break;
+          default: ctx.fillStyle = "#16a34a";
+        }
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Label
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(n.label, n.x, n.y + 32);
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // PGVECTOR SEMANTIC RETRIEVAL SIMULATOR
+    // ------------------------------------------------------------------------
+    const vectorCorpus = [
+      { ref_id: 1, type: "menu_item", chunk: "Highland Espresso Double Shot. 100% single origin washed Arabica from Atok Benguet (1,600 MASL). High caffeine alertness with dark cocoa finish.", metadata: { category: "Espresso", caffeine: "high", vegan: true } },
+      { ref_id: 2, type: "menu_item", chunk: "Spanish Latte with Benguet Arabica. Sweet, creamy double shot espresso with condensed dairy cream and fresh milk.", metadata: { category: "Espresso", dairy: true, allergens: ["dairy"] } },
+      { ref_id: 3, type: "menu_item", chunk: "Barista Oat Milk Cappuccino. Dairy-free plant-based velvety foam over rich highland espresso. Lactose-free vegan option.", metadata: { category: "Espresso", vegan: true, dairy_free: true } },
+      { ref_id: 4, type: "menu_item", chunk: "Batangas Barako Cold Brew. Heirloom Liberica beans 18hr slow cold steeped. Woody floral notes with huge caffeine punch.", metadata: { category: "Cold Brew", caffeine: "very_high", dairy_free: true } },
+      { ref_id: 1, type: "supplier", chunk: "Benguet Highland Roasters. Direct specialty trade Arabica supplier with 3-day lead time to NCR.", metadata: { lead_time_days: 3, score: 0.98 } },
+      { ref_id: 201, type: "maintenance", chunk: "La Marzocco Linea PB Espresso Machine quarterly PM: replace 8.5mm group gaskets, descale heat exchangers, calibrate flow rate to 200ml/30s.", metadata: { criticality: "high", interval_months: 3 } }
+    ];
+
+    function executeVectorSearch() {
+      const q = document.getElementById("vectorSearchInput").value.toLowerCase();
+      const tbody = document.querySelector("#vectorResultsTable tbody");
+      tbody.innerHTML = "";
+
+      // Simulated semantic relevance calculation
+      const scored = vectorCorpus.map(doc => {
+        let score = 0.5;
+        const words = q.split(" ");
+        words.forEach(w => {
+          if (w.length > 2 && doc.chunk.toLowerCase().includes(w)) score += 0.15;
+          if (JSON.stringify(doc.metadata).toLowerCase().includes(w)) score += 0.12;
+        });
+        if (score > 0.98) score = 0.98;
+        return { ...doc, score: parseFloat(score.toFixed(3)) };
+      }).sort((a, b) => b.score - a.score);
+
+      scored.slice(0, 4).forEach(res => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>#${res.ref_id}</td>
+          <td><span class="badge badge-purple">${res.type}</span></td>
+          <td style="font-family:var(--font-mono); font-weight:700; color:#4ade80;">${(res.score * 100).toFixed(1)}%</td>
+          <td>${res.chunk}</td>
+          <td><code>${JSON.stringify(res.metadata)}</code></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // SCENARIO 1: SALE TO INVENTORY ANIMATED ENGINE (9 STEPS)
+    // ------------------------------------------------------------------------
+    function showScenario(scId) {
+      document.querySelectorAll(".scenario-content").forEach(s => s.style.display = "none");
+      const target = document.getElementById(`scenario-${scId.replace('sc', '')}`);
+      if (target) target.style.display = "block";
+    }
+
+    let sc1Step = 0;
+    const sc1StepsData = [
+      { num: 1, title: "Customer Order", desc: "Customer places order for 'Spanish Latte' via In-Store POS at Makati Flagship.", mut: "// Channel: in-store, Branch: 1, Item: #2 (Spanish Latte)" },
+      { num: 2, title: "Validate Menu & Price", desc: "POS service validates active price (₱165.00) against centralized PostgreSQL & MongoDB catalog.", mut: "SELECT price, available FROM menu_item WHERE menu_item_id = 2; // price=165.00, available=true" },
+      { num: 3, title: "Check Stock Avail", desc: "Redis cache queried for fast availability snapshot `avail:b1:p2` -> Confirmed TRUE.", mut: "GET avail:b1:p2 -> 'true' (Cached operational read in 0.4ms)" },
+      { num: 4, title: "Checkout & Pay", desc: "Customer completes payment of ₱165.00. Payment confirmed.", mut: "Payment authorized: VISA-DEBIT-₱165.00 approved." },
+      { num: 5, title: "PostgreSQL Atomic Write", desc: "Atomic transaction opened: Inserts into `sale_order` and `sale_line`.", mut: "BEGIN;\nINSERT INTO sale_order (order_id, branch_id, channel, status) VALUES (1005, 1, 'in-store', 'completed');\nINSERT INTO sale_line (order_id, menu_item_id, qty) VALUES (1005, 2, 1);" },
+      { num: 6, title: "Deduct Ingredients", desc: "Recipe lines queried: 18g Arabica, 200ml Fresh Milk, 20ml Vanilla deducted from branch batches via FIFO.", mut: "UPDATE stock_batch SET qty_on_hand = qty_on_hand - 18.0 WHERE batch_id = 1;\nUPDATE stock_batch SET qty_on_hand = qty_on_hand - 200.0 WHERE batch_id = 3;\nUPDATE stock_batch SET qty_on_hand = qty_on_hand - 20.0 WHERE batch_id = 5;\nCOMMIT;" },
+      { num: 7, title: "Refresh Redis Avail", desc: "Committed-domain event published: Redis availability key invalidated and refreshed.", mut: "SET avail:b1:p2 'true' EX 300\nPUBLISH branch_event '{\"event\": \"STOCK_DEDUCTED\", \"branch\": 1}'" },
+      { num: 8, title: "Low Stock Check", desc: "Evaluates if any ingredient batch dropped below `reorder_level` threshold.", mut: "SELECT ingredient_id, SUM(qty_on_hand) FROM stock_batch WHERE branch_id = 1 GROUP BY ingredient_id HAVING SUM(qty_on_hand) <= reorder_level;" },
+      { num: 9, title: "Replenish View", desc: "Replenishment signal emitted to Branch Manager (BM) dashboard if restock is necessary.", mut: "Manager replenishment feed updated with current consumption metrics." }
+    ];
+
+    function runScenario1StepByStep() {
+      sc1Step = (sc1Step % 9) + 1;
+      updateScenario1UI();
+    }
+
+    function resetScenario1() {
+      sc1Step = 0;
+      updateScenario1UI();
+    }
+
+    function updateScenario1UI() {
+      for (let i = 1; i <= 9; i++) {
+        const node = document.getElementById(`sc1-step-${i}`);
+        if (i < sc1Step) {
+          node.className = "step-node completed";
+        } else if (i === sc1Step) {
+          node.className = "step-node active";
+        } else {
+          node.className = "step-node";
+        }
+      }
+
+      if (sc1Step > 0) {
+        const currentData = sc1StepsData[sc1Step - 1];
+        document.getElementById("sc1Explanation").innerHTML = `
+          <strong style="color:#fbbf24; font-size:1rem;">Step ${currentData.num}: ${currentData.title}</strong>
+          <p style="margin-top:8px;">${currentData.desc}</p>
+        `;
+        document.getElementById("sc1DbMutations").innerText = currentData.mut;
+      } else {
+        document.getElementById("sc1Explanation").innerText = `Click "Run Step-by-Step" to execute the 9-stage sequence from the Phase 4 architecture document.`;
+        document.getElementById("sc1DbMutations").innerText = `// Live state mutations will display here`;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // SCENARIO 2: GRAPHRAG (AI RETRIEVAL PIPELINE)
+    // ------------------------------------------------------------------------
+    function setGraphRagQuery(preset) {
+      const input = document.getElementById("graphRagInput");
+      if (preset.includes("Benguet")) {
+        input.value = "What products and branches are impacted if Benguet Highland Roasters experiences a shipment delay?";
+      } else if (preset.includes("Dairy")) {
+        input.value = "Dairy milk inventory is running critically low. What is the approved plant-based substitute and who is the vendor?";
+      } else {
+        input.value = "What is the recommended maintenance protocol and vendor for the La Marzocco Linea PB espresso machine?";
+      }
+    }
+
+    function runGraphRagPipeline() {
+      const q = document.getElementById("graphRagInput").value;
+      const vOut = document.getElementById("ragVectorOutput");
+      const gOut = document.getElementById("ragGraphOutput");
+      const cOut = document.getElementById("ragContextOutput");
+      const fOut = document.getElementById("ragFinalOutput");
+
+      if (q.includes("Benguet") || q.includes("shipment")) {
+        vOut.innerText = "MATCH: Benguet Highland Roasters (Sim: 94.2%)\nRef: Supplier #1\nTier: Gold\nLead Time: 3 days";
+        gOut.innerText = "TRAVERSAL PATH:\n(Supplier:Benguet Roasters)\n <-[:SUPPLIED_BY]-(Arabica Beans)\n <-[:USES]-(Spanish Latte, Oat Cappuccino, Espresso)\n -[:AVAILABLE_AT]->(Branches: Makati, BGC, PUP, QC)";
+        cOut.innerText = "Grounded Context:\n3 Products affected (Highland Espresso, Spanish Latte, Oat Cappuccino) across all 4 branches. Daily consumption: ~1,200g.";
+        fOut.innerHTML = `
+          <strong>Advisory Analysis:</strong> Benguet Highland Roasters is the exclusive supplier of Arabica Espresso Beans. A disruption will affect <strong>3 top revenue products</strong> across <strong>all 4 branches</strong>.<br>
+          <strong>Graph-Suggested Action:</strong> Initiate emergency buffer PO from Batangas Barako Traders using the <code>SUBSTITUTE_FOR</code> relationship (ratio: 0.90) to maintain dark roast availability.
+        `;
+      } else if (q.includes("Dairy") || q.includes("substitute")) {
+        vOut.innerText = "MATCH: Barista Oat Milk Cappuccino (Sim: 92.5%)\nRef: Product #3\nTags: [vegan, dairy_free]";
+        gOut.innerText = "TRAVERSAL PATH:\n(Oat Milk)-[:SUBSTITUTE_FOR {ratio: 1.0}]->(Fresh Dairy Milk)\n(Oat Milk)-[:SUPPLIED_BY]->(Oat-Pure Phils)";
+        cOut.innerText = "Grounded Context:\nBarista Oat Milk (Oat-Pure Phils, lead time: 2 days) is an approved 1:1 substitute for fresh dairy milk.";
+        fOut.innerHTML = `
+          <strong>Advisory Analysis:</strong> Knowledge graph identifies <strong>Barista Oat Milk</strong> as an approved 1:1 substitute for Fresh Dairy Milk.<br>
+          <strong>Action Recommendation:</strong> Supplier <strong>Oat-Pure Beverage Philippines</strong> has a 2-day lead time. Suggest dispatching 500ml Oat Milk from Makati Flagship to replenish the short branch.
+        `;
+      } else {
+        vOut.innerText = "MATCH: La Marzocco Linea PB Preventive Maintenance (Sim: 96.1%)\nRef: Equipment #1\nVendor: Caffetech Solutions";
+        gOut.innerText = "TRAVERSAL PATH:\n(Branch:Makati)-[:HAS_EQUIPMENT]->(La Marzocco PB)\n-[:LAST_TICKET]->(TCK-201: completed ₱4,500)";
+        cOut.innerText = "Grounded Context:\nMachine is under warranty until 2028-06-30. Authorized vendor: Caffetech Solutions Phils.";
+        fOut.innerHTML = `
+          <strong>Advisory Protocol:</strong> For pressure calibration or valve leaks on La Marzocco Linea PB, warranty is active with <strong>Caffetech Solutions Phils</strong>. Log a maintenance ticket under warranty terms to prevent voiding coverage.
+        `;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // SCENARIO 3: ACID VS BASE RESILIENCE TEST
+    // ------------------------------------------------------------------------
+    function testAcidBase(shouldSucceed) {
+      const trace = document.getElementById("acidTraceLog");
+      const timestamp = new Date().toLocaleTimeString();
+
+      if (shouldSucceed) {
+        trace.innerHTML = `
+          <div class="console-log acid">[${timestamp}] [TX-8801] BEGIN TRANSACTION (ISOLATION LEVEL READ COMMITTED)</div>
+          <div class="console-log info">[${timestamp}] [TX-8801] LOCK TABLE stock_batch IN ROW EXCLUSIVE MODE</div>
+          <div class="console-log info">[${timestamp}] [TX-8801] Check quantity: Batch #1 (3,500g >= 18g) -> PASS</div>
+          <div class="console-log info">[${timestamp}] [TX-8801] UPDATE stock_batch SET qty_on_hand = 3482.0 WHERE batch_id = 1;</div>
+          <div class="console-log info">[${timestamp}] [TX-8801] INSERT INTO sale_order (order_id, branch_id, channel) VALUES (1006, 1, 'in-store');</div>
+          <div class="console-log acid">[${timestamp}] [TX-8801] COMMIT WORK; -- PostgreSQL Relational Atomicity Guaranteed!</div>
+          <div class="console-log success">[${timestamp}] [EVENT-BUS] Domain Event 'SaleCompleted' published -> Redis cache refreshed: avail:b1:p1 = true</div>
+          <div class="console-log success">[${timestamp}] [ASYNC REPLICATION] MongoDB read replica notified. Neo4j graph updated.</div>
+        `;
+      } else {
+        trace.innerHTML = `
+          <div class="console-log acid">[${timestamp}] [TX-8802] BEGIN TRANSACTION (ISOLATION LEVEL READ COMMITTED)</div>
+          <div class="console-log info">[${timestamp}] [TX-8802] LOCK TABLE stock_batch IN ROW EXCLUSIVE MODE</div>
+          <div class="console-log error">[${timestamp}] [TX-8802] Payment gateway connection timeout or negative stock check failed!</div>
+          <div class="console-log error">[${timestamp}] [TX-8802] EXCEPTION: TransactionAbortedException</div>
+          <div class="console-log acid">[${timestamp}] [TX-8802] ROLLBACK WORK; -- PostgreSQL cleanly rewound all tables!</div>
+          <div class="console-log warning">[${timestamp}] [EVENT-BUS] ABORT DETECTED: ZERO events published to Redis or derived stores.</div>
+          <div class="console-log success">[${timestamp}] [RESILIENCE VERIFIED] No phantom records in Redis, MongoDB, or Neo4j. Business correctness preserved!</div>
+        `;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // AUDIT LOGGING & METRICS
+    // ------------------------------------------------------------------------
+    function logAudit(staffId, action, style = "info") {
+      const auditId = DB.audit_logs.length + 1;
+      const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+      DB.audit_logs.unshift({ audit_id: auditId, staff_id: staffId, action: action, timestamp: now });
+      renderAuditLogs();
+    }
+
+    function renderAuditLogs() {
+      const stream = document.getElementById("auditLogStream");
+      if (!stream) return;
+      stream.innerHTML = "";
+
+      DB.audit_logs.forEach(log => {
+        const staff = DB.staff.find(s => s.staff_id === log.staff_id);
+        const div = document.createElement("div");
+        div.className = "console-log";
+        div.innerHTML = `
+          <span style="color:#64748b;">[${log.timestamp}]</span>
+          <span style="color:#fbbf24;">[Staff #${log.staff_id} - ${staff ? staff.name : 'System'}]</span>:
+          <span>${log.action}</span>
+        `;
+        stream.appendChild(div);
+      });
+    }
+
+    function clearAuditLogs() {
+      DB.audit_logs = [];
+      renderAuditLogs();
+    }
+
+    function updateMetrics() {
+      let totalSales = 0;
+      DB.sale_orders.forEach(s => totalSales += s.total_amount);
+      document.getElementById("metricTotalSales").innerText = `₱${totalSales.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+
+      const activeBatches = DB.stock_batches.filter(b => b.branch_id === currentBranchId).length;
+      document.getElementById("metricActiveBatches").innerText = activeBatches;
+
+      let lowCount = 0;
+      DB.ingredients.forEach(i => {
+        const total = DB.stock_batches.filter(b => b.branch_id === currentBranchId && b.ingredient_id === i.ingredient_id).reduce((a, c) => a + c.qty_on_hand, 0);
+        if (total <= i.reorder_level) lowCount++;
+      });
+      document.getElementById("metricLowStockAlerts").innerText = lowCount;
+      document.getElementById("metricAuditEntries").innerText = DB.audit_logs.length;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+[
+  {
+    "_id": "673f001a1111111111111101",
+    "menu_item_id": 1,
+    "slug": "highland-espresso-double-shot",
+    "name": "Highland Espresso Double Shot",
+    "category": "Espresso",
+    "base_price": 120.00,
+    "currency": "PHP",
+    "version": "2.4.0",
+    "is_active": true,
+    "description": "Bold, viscous double shot pulled from single-origin Benguet Arabica with tasting notes of dark cocoa, roasted almond, and cane sugar.",
+    "merchandising": {
+      "badges": ["Single Origin", "Barista Choice"],
+      "image_url": "assets/espresso.jpg",
+      "display_order": 1,
+      "featured_until": "2026-12-31"
+    },
+    "roast_profile": {
+      "origin": "Atok, Benguet (Highland)",
+      "elevation": "1,600 MASL",
+      "process": "Washed",
+      "roast_level": "Medium-Dark"
+    },
+    "options": {
+      "temperature": ["Hot", "Iced"],
+      "bean_variety": ["Benguet Typica", "Batangas Liberica"],
+      "extra_shot": {"price_adder": 40.00, "max": 2}
+    },
+    "nutritional_facts": {
+      "calories": 5,
+      "caffeine_mg": 145,
+      "sugars_g": 0,
+      "allergens": []
+    },
+    "updated_at": "2026-10-25T14:30:00Z"
+  },
+  {
+    "_id": "673f001a1111111111111102",
+    "menu_item_id": 2,
+    "slug": "spanish-latte-benguet-arabica",
+    "name": "Spanish Latte (Benguet Arabica)",
+    "category": "Espresso",
+    "base_price": 165.00,
+    "currency": "PHP",
+    "version": "2.1.0",
+    "is_active": true,
+    "description": "Smooth, rich espresso paired with textured steamed milk and sweetened condensed dairy cream.",
+    "merchandising": {
+      "badges": ["Best Seller", "Signature"],
+      "image_url": "assets/spanish_latte.jpg",
+      "display_order": 2
+    },
+    "options": {
+      "size": [
+        {"name": "Regular 12oz", "price_multiplier": 1.0},
+        {"name": "Large 16oz", "price_multiplier": 1.25}
+      ],
+      "milk_alternative": [
+        {"name": "Fresh Dairy", "price_adder": 0.00},
+        {"name": "Barista Oat Milk", "price_adder": 35.00}
+      ],
+      "sweetness_level": ["100%", "75%", "50%", "25%"]
+    },
+    "nutritional_facts": {
+      "calories": 210,
+      "caffeine_mg": 120,
+      "sugars_g": 24,
+      "allergens": ["Dairy"]
+    },
+    "updated_at": "2026-10-25T14:30:00Z"
+  },
+  {
+    "_id": "673f001a1111111111111103",
+    "menu_item_id": 3,
+    "slug": "barista-oat-milk-cappuccino",
+    "name": "Barista Oat Milk Cappuccino",
+    "category": "Espresso",
+    "base_price": 185.00,
+    "currency": "PHP",
+    "version": "1.8.0",
+    "is_active": true,
+    "description": "Velvety microfoam crafted with barista-grade oat milk over a rich double-shot Arabica base.",
+    "merchandising": {
+      "badges": ["100% Plant-Based", "Dairy-Free"],
+      "image_url": "assets/oat_cappuccino.jpg",
+      "display_order": 3
+    },
+    "options": {
+      "cinnamon_dusting": [true, false],
+      "sweetness_level": ["0%", "50%", "100%"]
+    },
+    "nutritional_facts": {
+      "calories": 130,
+      "caffeine_mg": 135,
+      "sugars_g": 6,
+      "allergens": ["Gluten (trace oats)"]
+    },
+    "updated_at": "2026-10-25T14:30:00Z"
+  },
+  {
+    "_id": "673f001a1111111111111104",
+    "menu_item_id": 4,
+    "slug": "batangas-barako-cold-brew",
+    "name": "Batangas Barako Cold Brew",
+    "category": "Cold Brew",
+    "base_price": 140.00,
+    "currency": "PHP",
+    "version": "3.0.1",
+    "is_active": true,
+    "description": "Slow-steeped for 18 hours using heritage Batangas Liberica beans, yielding intense floral aroma and deep woody undertones.",
+    "merchandising": {
+      "badges": ["Heritage Bean", "High Caffeine"],
+      "image_url": "assets/barako_coldbrew.jpg",
+      "display_order": 4
+    },
+    "options": {
+      "serve": ["Over Ice", "Straight Neat", "Nitro Charge (+P30)"]
+    },
+    "nutritional_facts": {
+      "calories": 5,
+      "caffeine_mg": 210,
+      "sugars_g": 0,
+      "allergens": []
+    },
+    "updated_at": "2026-10-25T14:30:00Z"
+  },
+  {
+    "_id": "673f001a1111111111111105",
+    "menu_item_id": 5,
+    "slug": "salted-caramel-oat-macchiato",
+    "name": "Salted Caramel Oat Macchiato",
+    "category": "Cold Brew",
+    "base_price": 195.00,
+    "currency": "PHP",
+    "version": "2.0.0",
+    "is_active": true,
+    "description": "Layered perfection: Artisanal salted caramel syrup, steamed oat milk, topped with freshly extracted espresso drizzle.",
+    "merchandising": {
+      "badges": ["Seasonal Favorite"],
+      "image_url": "assets/caramel_macchiato.jpg",
+      "display_order": 5
+    },
+    "options": {
+      "caramel_drizzle": ["Normal", "Extra (+P15)", "Light"]
+    },
+    "nutritional_facts": {
+      "calories": 240,
+      "caffeine_mg": 125,
+      "sugars_g": 28,
+      "allergens": ["Gluten (oats)"]
+    },
+    "updated_at": "2026-10-25T14:30:00Z"
+  }
+]
